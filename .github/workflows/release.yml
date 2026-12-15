@@ -40,18 +40,27 @@ jobs:
     steps:
       - id: v
         shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_SIGNING_POLICY: ${{ inputs.signing_policy }}
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            RAW="${{ inputs.version }}"
-            POLICY="${{ inputs.signing_policy }}"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            RAW="$INPUT_VERSION"
+            POLICY="$INPUT_SIGNING_POLICY"
           else
             RAW="${GITHUB_REF_NAME}"
             POLICY="release-signing"
           fi
           VERSION="${RAW#v}"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "signing_policy=${POLICY}" >> "$GITHUB_OUTPUT"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid version '$VERSION'"; exit 1
+          fi
+          case "$POLICY" in release-signing|test-signing) ;; *) echo "::error::Invalid signing policy"; exit 1 ;; esac
+          {
+            echo "version=${VERSION}"
+            echo "tag=v${VERSION}"
+            echo "signing_policy=${POLICY}"
+          } >> "$GITHUB_OUTPUT"
 
   build-macos:
     if: needs.meta.outputs.signing_policy == 'release-signing'
@@ -59,11 +68,13 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Select newest stable Xcode
         id: xcode
         run: |
-          BEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE 'beta|rc' | sort -V | tail -n 1 || true)
+          BEST=$(printf '%s\n' /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -n 1 || true)
           if [[ -n "$BEST" && -d "$BEST/Contents/Developer" ]]; then
             sudo xcode-select -s "$BEST/Contents/Developer"
           fi
@@ -197,6 +208,8 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Cache Mbed TLS (Windows x64)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -300,6 +313,8 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install Arch build dependencies
         run: |
@@ -340,6 +355,8 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Download final macOS artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -396,9 +413,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_NOTES: ${{ inputs.notes || format('TailRemote {0}', needs.meta.outputs.tag) }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          INPUT_DRAFT: ${{ inputs.draft }}
         run: |
           printf '%s' "$RELEASE_NOTES" > release-notes.txt
-          TAG="${{ needs.meta.outputs.tag }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             IS_DRAFT=$(gh release view "$TAG" --json isDraft --jq .isDraft)
             if [[ "$IS_DRAFT" != "true" ]]; then
@@ -414,7 +432,7 @@ jobs:
             gh release upload "$TAG" release-artifacts/* latest-aliases/* --clobber
           else
             EXTRA_FLAG="--latest"
-            if [[ "${{ inputs.draft }}" == "true" ]]; then
+            if [[ "$INPUT_DRAFT" == "true" ]]; then
               EXTRA_FLAG="--draft"
             fi
             gh release create "$TAG" release-artifacts/* latest-aliases/* \
@@ -439,12 +457,13 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.R2_BUCKET || 'tailremote-releases' }}
+          TAG: ${{ needs.meta.outputs.tag }}
         run: |
           if [[ -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" || -z "$R2_ENDPOINT" ]]; then
             echo "Skipping R2 upload (R2 secrets not configured)."
             exit 0
           fi
-          aws s3 cp release-artifacts/ "s3://${R2_BUCKET}/releases/${{ needs.meta.outputs.tag }}/" \
+          aws s3 cp release-artifacts/ "s3://${R2_BUCKET}/releases/${TAG}/" \
             --recursive \
             --endpoint-url "$R2_ENDPOINT"
           aws s3 cp latest-aliases/ "s3://${R2_BUCKET}/releases/latest/" \

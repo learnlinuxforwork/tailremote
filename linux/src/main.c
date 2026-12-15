@@ -196,7 +196,7 @@ static bool has_executable_in_path(const char *name) {
             char full[PATH_MAX];
             memcpy(full, p, dir_len);
             full[dir_len] = '/';
-            strcpy(full + dir_len + 1, name);
+            memcpy(full + dir_len + 1, name, strlen(name) + 1);
             if (access(full, X_OK) == 0) return true;
         }
         if (!colon) break;

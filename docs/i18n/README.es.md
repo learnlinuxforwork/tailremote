@@ -173,6 +173,8 @@ TailRemote es un proyecto **open-source con criterio propio** (no abierto a cont
 
 > **Este fork:** [learnlinuxforwork/tailremote](https://github.com/learnlinuxforwork/tailremote) acepta issues y pull requests; el cierre automático de PR solo se ejecuta en el repositorio upstream.
 
+> **Ciberseguridad:** Learn Linux for Work revisó y escaneó este fork el 2026-12-15. No se encontraron puertas traseras; se corrigieron una toma de control por otros usuarios locales (Linux, modo Tailscale) la falta de endurecimiento del compilador y tres problemas menores de CI. Detalles: [Cybersecurity](https://github.com/learnlinuxforwork/tailremote#cybersecurity).
+
 <br />
 
 ## Apoyar

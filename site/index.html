@@ -93,6 +93,7 @@
       <a href="#install">Install</a>
       <a href="#distros">Supported distros</a>
       <a href="#fork">This fork</a>
+      <a href="#security">Security</a>
       <a href="#build">Build</a>
       <a href="https://github.com/learnlinuxforwork/tailremote#readme">README</a>
       <a href="https://github.com/learnlinuxforwork/tailremote">GitHub</a>
@@ -189,8 +190,33 @@ systemctl --user enable --now tailremote-host.service</pre>
       <p class="sub">You need Docker. The script builds and lints every target, prints a pass/fail table, and writes the packages and logs to <code>dist/distro-test/</code>.</p>
 <pre>./scripts/test-linux-distros.sh              # every target
 ./scripts/test-linux-distros.sh ubuntu       # one target
-PLATFORM=linux/amd64 ./scripts/test-linux-distros.sh   # force x86_64 on Apple Silicon</pre>
+PLATFORM=linux/amd64 ./scripts/test-linux-distros.sh   # force x86_64 (on Apple Silicon, rely on CI)</pre>
       <p class="sub" style="margin-top:20px">The full documentation is in the <a href="https://github.com/learnlinuxforwork/tailremote#readme">README</a>, <a href="https://github.com/learnlinuxforwork/tailremote/blob/main/docs/DEVELOPMENT.md">DEVELOPMENT.md</a> and the <a href="https://github.com/learnlinuxforwork/tailremote/blob/main/CHANGELOG.md">CHANGELOG</a>.</p>
+    </div>
+  </section>
+
+  <section id="security">
+    <div class="wrap">
+      <h2>Cybersecurity</h2>
+      <p class="sub">On 2026-12-15 Learn Linux for Work reviewed and scanned everything this fork builds and ships: the Linux host, TailRTC, TailHTTP, the web viewer, the packages and CI. <strong>No backdoors were found.</strong> The code has no hidden accounts, hard-coded credentials, phone-home or telemetry calls, or undisclosed listeners. The review did find real issues, and they are fixed:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Issue</th><th>Severity</th><th>Fix</th></tr></thead>
+          <tbody>
+            <tr><td>Another local account could forge proxy headers on <code>127.0.0.1</code> and take over the logged-in user's desktop, clipboard and files (Tailscale mode)</td><td>High</td><td>Loopback connections are accepted only from root (<code>tailscaled</code>) or the user running TailRemote, matched on the exact <code>ESTABLISHED</code> 4-tuple. Tested, including a decoy-socket bypass attempt: 0 of 20 attacker requests were served.</td></tr>
+            <tr><td>Template injection in the release workflow</td><td>Low</td><td>Inputs go through <code>env:</code> and are validated</td></tr>
+            <tr><td>CI token persistence and mutable action tags</td><td>Low</td><td><code>persist-credentials: false</code>, and every action pinned to a commit SHA</td></tr>
+            <tr><td>Signature verifier pipe handling under <code>pipefail</code></td><td>Low</td><td>Here-strings (it always failed closed)</td></tr>
+            <tr><td>Debian <code>.deb</code> and EL9 <code>.rpm</code> built without a stack canary or <code>_FORTIFY_SOURCE</code></td><td>Medium</td><td>Distro hardening flags (<code>dpkg-buildflags</code>, <code>%set_build_flags</code>), verified with checksec</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid" style="margin-top:20px">
+        <div class="card"><h3>Scanned</h3><p>gitleaks (all 213 commits), semgrep SAST, cppcheck, GCC <code>-fanalyzer</code>, shellcheck, actionlint and zizmor (CI supply chain), checksec (full RELRO, canary, NX, PIE, FORTIFY on every package), lintian and rpmlint.</p></div>
+        <div class="card"><h3>Tested</h3><p>ASan/UBSan builds with the full test suite. Fuzzing of the HTTP and JSON parsers: 32 million inputs and no crashes. Multi-user takeover attempts. Signature checks against tampered, re-signed and unsigned packages.</p></div>
+        <div class="card"><h3>Limitations</h3><p>Anyone your Tailscale ACLs allow gets full desktop control. Direct Network mode is opt-in and uses plain HTTP unless TLS is set up. TailRTC sets its own cipher list. The macOS and Windows builds come from upstream and weren't reviewed.</p></div>
+      </div>
+      <p class="sub" style="margin-top:20px">This is a point-in-time review, not a guarantee. Full details are in the <a href="https://github.com/learnlinuxforwork/tailremote#cybersecurity">README</a>. Re-run it with <code>./scripts/security-scan.sh</code>, and report issues privately via <a href="https://github.com/learnlinuxforwork/tailremote/security/advisories/new">Security Advisories</a>.</p>
     </div>
   </section>
 
@@ -215,6 +241,7 @@ PLATFORM=linux/amd64 ./scripts/test-linux-distros.sh   # force x86_64 on Apple S
         <div class="card"><h3>Package compliance</h3><p>The <code>.deb</code> passes <code>lintian</code> with no errors or warnings and the <code>.rpm</code> passes <code>rpmlint</code> with no errors. Both ship a <code>tailremote(1)</code> man page, a Debian changelog and full RELRO.</p></div>
         <div class="card"><h3>Tested in Docker &amp; CI</h3><p>Every package is built, unit-tested, linted, installed and removed on Ubuntu, Rocky Linux and RHEL, plus Debian and Fedora.</p></div>
         <div class="card"><h3>Hardened-build fix</h3><p>The host now builds with <code>_FORTIFY_SOURCE=3</code> on GCC 14 / EL10. Behaviour is unchanged.</p></div>
+        <div class="card"><h3>Security review &amp; fixes</h3><p>A backdoor and vulnerability review with automated scans, fuzzing and fixes. See <a href="#security">Cybersecurity</a>.</p></div>
         <div class="card"><h3>Documentation</h3><p>The README and its 8 translations, SKILL.md, the developer and security docs, and this page now cover these distros.</p></div>
       </div>
     </div>

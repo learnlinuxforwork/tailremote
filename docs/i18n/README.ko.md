@@ -173,6 +173,8 @@ TailRemote는 클린룸 방식으로 유지되는 **명확한 방향성을 가�
 
 > **이 포크:** [learnlinuxforwork/tailremote](https://github.com/learnlinuxforwork/tailremote)는 이슈와 풀 리퀘스트를 환영합니다. PR 자동 닫기는 upstream 저장소에서만 동작합니다.
 
+> **사이버 보안:** Learn Linux for Work는 2026-12-15에 이 포크를 검토하고 스캔했습니다. 백도어는 발견되지 않았으며, 다른 로컬 사용자에 의한 탈취(Linux, Tailscale 모드), 컴파일러 보안 강화 누락, 경미한 CI 문제 3건을 수정했습니다. 자세히: [Cybersecurity](https://github.com/learnlinuxforwork/tailremote#cybersecurity)
+
 <br />
 
 ## 후원하기

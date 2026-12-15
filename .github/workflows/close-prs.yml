@@ -1,6 +1,8 @@
 name: Auto-close External Pull Requests
 
 on:
+  # zizmor: ignore[dangerous-triggers] - only comments on and closes the PR;
+  # never checks out or runs PR code, and runs only on LewisOrton/tailremote.
   pull_request_target:
     types: [opened, reopened]
 

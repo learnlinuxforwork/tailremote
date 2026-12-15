@@ -140,6 +140,79 @@ static void *conn_worker(void *arg) {
     return NULL;
 }
 
+
+/* Loopback peer-owner check (Learn Linux for Work fork security fix).
+ *
+ * In Tailscale mode the host listens on 127.0.0.1 and trusts requests that
+ * `tailscale serve` (tailscaled, running as root) proxies in. Any other local
+ * account could otherwise connect to the same port and forge those headers.
+ * Accept a loopback connection only if the peer socket is owned by root
+ * (tailscaled) or by the user running TailRemote. Fails closed. */
+static bool peer_is_loopback(const struct sockaddr_storage *ss) {
+    if (ss->ss_family == AF_INET) {
+        const struct sockaddr_in *s4 = (const struct sockaddr_in *)ss;
+        return (ntohl(s4->sin_addr.s_addr) >> 24) == 127;
+    }
+    if (ss->ss_family == AF_INET6) {
+        const struct sockaddr_in6 *s6 = (const struct sockaddr_in6 *)ss;
+        if (IN6_IS_ADDR_LOOPBACK(&s6->sin6_addr)) return true;
+        return IN6_IS_ADDR_V4MAPPED(&s6->sin6_addr) && s6->sin6_addr.s6_addr[12] == 127;
+    }
+    return false;
+}
+
+/* Find the uid owning the peer end of an IPv4 loopback connection.
+ * Matches the exact 4-tuple (peer addr:port as the row's local end, our
+ * addr:port as its remote end) and requires TCP_ESTABLISHED (state 01):
+ * TIME_WAIT rows always report uid 0, so matching on ports alone could be
+ * spoofed with planted decoy sockets. /proc/net/tcp prints addresses as the
+ * raw __be32 in host-endian hex and ports in host order. */
+static bool loopback_peer_uid(const struct sockaddr_in *peer, const struct sockaddr_in *me,
+                              uid_t *uid_out) {
+    FILE *f = fopen("/proc/net/tcp", "re");
+    if (!f) return false;
+    char line[512];
+    bool found = false;
+    if (fgets(line, sizeof(line), f)) { /* header */
+        while (fgets(line, sizeof(line), f)) {
+            unsigned laddr = 0, lport = 0, raddr = 0, rport = 0, st = 0, uid = 0;
+            if (sscanf(line, " %*d: %8x:%x %8x:%x %x %*s %*s %*s %u",
+                       &laddr, &lport, &raddr, &rport, &st, &uid) != 6) continue;
+            if (st != 0x01) continue; /* TCP_ESTABLISHED only */
+            if ((uint32_t)laddr == (uint32_t)peer->sin_addr.s_addr &&
+                lport == ntohs(peer->sin_port) &&
+                (uint32_t)raddr == (uint32_t)me->sin_addr.s_addr &&
+                rport == ntohs(me->sin_port)) {
+                *uid_out = (uid_t)uid;
+                found = true;
+                break;
+            }
+        }
+    }
+    fclose(f);
+    return found;
+}
+
+static bool loopback_peer_allowed(int cfd, const struct sockaddr_storage *peer) {
+#ifdef __linux__
+    if (!peer_is_loopback(peer)) return true;
+    /* Listeners are IPv4; any other loopback family is refused (fail closed). */
+    if (peer->ss_family != AF_INET) return false;
+    struct sockaddr_storage me;
+    socklen_t mlen = sizeof(me);
+    if (getsockname(cfd, (struct sockaddr *)&me, &mlen) != 0 || me.ss_family != AF_INET) return false;
+    uid_t uid = 0;
+    if (!loopback_peer_uid((const struct sockaddr_in *)peer, (const struct sockaddr_in *)&me, &uid)) {
+        return false;
+    }
+    return uid == 0 || uid == getuid();
+#else
+    (void)cfd;
+    (void)peer;
+    return true;
+#endif
+}
+
 static void *accept_loop(void *arg) {
     tailhttp_server_t *srv = (tailhttp_server_t *)arg;
     struct pollfd pfds[2];
@@ -166,6 +239,11 @@ static void *accept_loop(void *arg) {
             socklen_t slen = sizeof(ss);
             int cfd = accept(srv->listen_fd, (struct sockaddr *)&ss, &slen);
             if (cfd < 0) continue;
+
+            if (!loopback_peer_allowed(cfd, &ss)) {
+                close(cfd);
+                continue;
+            }
 
             if (atomic_load(&srv->active_conns) >= TAILHTTP_MAX_CONNS) {
                 close(cfd);

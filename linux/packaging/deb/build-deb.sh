@@ -19,6 +19,12 @@ trap 'rm -rf "$WORK"' EXIT
 
 GEN=Ninja
 command -v ninja >/dev/null 2>&1 || GEN="Unix Makefiles"
+# Distro hardening flags (stack protector, _FORTIFY_SOURCE, PIE, RELRO/BIND_NOW).
+# CMake ignores CPPFLAGS, so fold them into CFLAGS.
+if command -v dpkg-buildflags >/dev/null 2>&1; then
+    eval "$(DEB_BUILD_MAINT_OPTIONS=hardening=+all dpkg-buildflags --export=sh)"
+    export CFLAGS="${CFLAGS:-} ${CPPFLAGS:-}"
+fi
 LDFLAGS="${LDFLAGS:-} -Wl,-z,relro -Wl,-z,now" \
     cmake -S "$ROOT/linux" -B "$WORK/build" -G "$GEN" -DCMAKE_BUILD_TYPE=Release -DTAILREMOTE_VERSION="$VERSION"
 cmake --build "$WORK/build" --parallel

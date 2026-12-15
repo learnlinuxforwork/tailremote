@@ -35,6 +35,9 @@ hardware HEVC/H.264 over peer-to-peer WebRTC, via Tailscale or LAN/VPN.
 %build
 gen=Ninja
 command -v ninja >/dev/null 2>&1 || command -v ninja-build >/dev/null 2>&1 || gen="Unix Makefiles"
+# Distro hardening flags (%%optflags: stack protector, _FORTIFY_SOURCE, ...);
+# EL9 does not set them automatically.
+%set_build_flags
 export LDFLAGS="${LDFLAGS:-} -pie -Wl,-z,relro -Wl,-z,now"
 cmake -S %{_tailremote_src}/linux -B build -G "$gen" \
     -DCMAKE_BUILD_TYPE=Release -DTAILREMOTE_VERSION=%{version} \

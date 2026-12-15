@@ -37,3 +37,8 @@ Please include:
 - Affected platform (macOS, Windows, Linux - Omarchy / Arch, Ubuntu, Rocky Linux / RHEL - or Web viewer) and distro version and TailRemote version
 
 I aim to acknowledge reports within 48 hours and coordinate a fix before public disclosure.
+
+## This fork: cybersecurity review
+
+Learn Linux for Work reviewed and scanned this fork on 2026-12-15. No backdoors were found. One high-severity local-user takeover in the Linux host (Tailscale mode), a missing compiler-hardening gap in two packages, and three lower-severity CI / tooling issues were found and fixed. The full list of fixes, the checks performed (gitleaks, semgrep, cppcheck, GCC `-fanalyzer`, ASan/UBSan, libFuzzer, shellcheck, actionlint, zizmor, checksec, lintian, rpmlint, signature verification) and the known limitations are in the README's [Cybersecurity](README.md#cybersecurity) section. Re-run the scans with `./scripts/security-scan.sh`.
+

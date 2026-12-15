@@ -53,11 +53,15 @@ This is the [Learn Linux for Work](https://learnlinuxforwork.com) fork of **Tail
 - **Package compliance.** The `.deb` passes `lintian` with no warnings and the `.rpm` passes `rpmlint`. Supporting additions: a `tailremote(1)` man page, a Debian changelog, relative icon symlinks and full RELRO.
 - **Docker test matrix.** [`scripts/test-linux-distros.sh`](scripts/test-linux-distros.sh) builds, unit-tests, lints, installs and removes the packages on Ubuntu, Rocky Linux and RHEL, plus Debian and Fedora. A matching CI job runs the same checks.
 - **Hardened-build fix.** An explicit read bound in `tr_host_generate_random_hex` lets the host build with `_FORTIFY_SOURCE=3` (GCC 14 / EL10). Behaviour is unchanged.
+- **Signed packages with a pinned key.** Releases are GPG-signed by Learn Linux for Work, and [`verify-packages.sh`](linux/packaging/verify-packages.sh) accepts only packages signed by the [pinned fingerprint](linux/packaging/SIGNING-KEY-FINGERPRINT).
+- **Security review and fixes.** A backdoor and vulnerability review, automated scanning ([`scripts/security-scan.sh`](scripts/security-scan.sh)), fuzzing, a fix for a local-user desktop takeover and CI hardening. See [Cybersecurity](#cybersecurity).
 - **Documentation.** The Linux sections of this README, the eight translations, `SKILL.md`, `docs/DEVELOPMENT.md`, `SECURITY.md` and the TailRTC README now cover these distros, and there's a public page at **[rdp.learnlinuxforwork.com](https://rdp.learnlinuxforwork.com)**.
 
 Everything else is upstream TailRemote. See [CHANGELOG.md](CHANGELOG.md) (*Unreleased*) for details.
 
 > **Disclaimer:** The Ubuntu `.deb` and Rocky Linux / RHEL `.rpm` packages are built and signed by [Learn Linux for Work](https://www.learnlinuxforwork.com) and provided **as-is, without warranty or support**. Use is subject to the [Terms & Conditions](https://www.learnlinuxforwork.com/terms). For TailRemote itself, see the upstream project.
+
+See [Cybersecurity](#cybersecurity) for the security review of this fork.
 
 **Package signatures.** Official releases are signed with the Learn Linux for Work key, *Shea Bennett (Learn Linux for Work) &lt;shea@sheastech.io&gt;*, fingerprint `9A12 5A76 883E 5BD8 21EF  E88C E986 2746 AD86 F3A7`, pinned in [`linux/packaging/SIGNING-KEY-FINGERPRINT`](linux/packaging/SIGNING-KEY-FINGERPRINT) ([public key](linux/packaging/RPM-GPG-KEY-learnlinuxforwork), also at `https://rdp.learnlinuxforwork.com/RPM-GPG-KEY-learnlinuxforwork`). Anyone is free to fork, rebuild and sign their own packages; those verify as **signed by someone else**, and any package changed after signing fails verification:
 
@@ -103,6 +107,52 @@ Every target is checked by [`scripts/test-linux-distros.sh`](scripts/test-linux-
 > **Restrictive Tailscale grants / firewalls:** the web UI uses `tcp:7443`, while WebRTC media uses ephemeral peer-to-peer UDP (`udp:*`). Allow both from viewer to host so ICE does not stall at `checking`.
 
 <br />
+
+## Cybersecurity
+
+On 2026-12-15 Learn Linux for Work reviewed and scanned everything this fork builds and ships: the Linux host (C), TailRTC, TailHTTP, the web viewer, the `.deb` / `.rpm` packaging and the CI/CD workflows. The signed macOS and Windows builds come from upstream and were not part of the review.
+
+**Result: no backdoors were found.** The code has no hidden accounts, hard-coded credentials, phone-home or telemetry calls, undisclosed network listeners, or code that skips authentication. Its only outbound URLs are localhost, WebRTC/IETF spec identifiers and upstream's help link. Two of its features open network access, and both are documented: Tailscale serve, and Direct Network mode, which is opt-in and needs a token.
+
+The review did find real security issues, and they are fixed in this fork:
+
+| # | Issue | Severity | Fix |
+| :- | :--- | :--- | :--- |
+| 1 | **Local-user desktop takeover (Linux, Tailscale mode).** The host listens on `127.0.0.1` and treats proxied requests as tailnet traffic. Any other local account on the machine could connect to that port and forge the `X-Forwarded-For` / `Host` headers, which gave it the logged-in user's screen, input, clipboard and files. This matters most on shared Rocky Linux / RHEL machines. | High | `linux/src/tailhttp/tailhttp.c` now looks up which account owns each loopback connection: it matches the exact 4-tuple in `/proc/net/tcp` and requires the `ESTABLISHED` state. It accepts only root (`tailscaled`) or the user running TailRemote, and refuses the connection if the lookup fails. Tested in a container with three users. The test included a bypass that our own review found against the first version of the fix: decoy `TIME_WAIT` sockets, which always report uid 0. With 103 decoys planted the attacker was served 0 of 20 times. |
+| 2 | **Template injection in the release workflow.** `inputs.version`, `inputs.draft` and the release tag were pasted directly into shell scripts. | Low (needs write access) | Values now go through `env:`. The version must match a version pattern, and the signing policy must be one of the allowed values. |
+| 3 | **CI supply chain.** `actions/checkout` left the GitHub token in `.git/config`, and some actions were referenced by tags that can be moved. | Low | `persist-credentials: false` on every checkout, and every action pinned to a full commit SHA. |
+| 4 | **Signature verifier robustness.** Under `pipefail`, `printf … \| grep -q` could misreport a check. It always failed closed. | Low | It now uses here-strings. |
+| 5 | **Missing compiler hardening in two packages.** checksec showed the Debian-built `.deb` and the EL9 `.rpm` had no stack canary and no `_FORTIFY_SOURCE`, because those toolchains don't add them unless the build asks. | Medium (defence in depth) | `build-deb.sh` uses `dpkg-buildflags` (`hardening=+all`) and the spec uses `%set_build_flags`. Every package now shows full RELRO, canary, NX, PIE and FORTIFY. |
+
+### Checks performed
+
+| Check | Tool / method | Result |
+| :--- | :--- | :--- |
+| Backdoor and trust-boundary review | Manual review: auth gate, Funnel rejection, Origin checks, constant-time token compare and rate limiting, process spawning, file upload/download and static file paths, wake-on-LAN, web viewer DOM sinks | 1 High (fixed, #1) |
+| Independent code review of the fixes | Claude Code `security-review` skill | Found the `TIME_WAIT` bypass in the first version of #1 (fixed, re-tested) |
+| Secrets in all 213 commits | gitleaks | 6 hits, all test fixtures (e.g. `0123456789abcdef…`), recorded in `.gitleaksignore` |
+| Static analysis (SAST) | semgrep (`p/c`, `p/javascript`, `p/github-actions`, `p/security-audit`) | Fixed (#2); one false positive (`strcpy` after a length check) rewritten as `memcpy` |
+| C static analysis | cppcheck, GCC 15 `-fanalyzer` | 0 findings |
+| Memory safety at runtime | Linux host built with ASan + UBSan, full `ctest` | 7/7 pass |
+| Fuzzing attacker-controlled input | libFuzzer + ASan/UBSan: HTTP request parser (23.9 M inputs), JSON parser (8.3 M inputs) | No crashes, memory errors or leaks |
+| Shell scripts | shellcheck | Fixed (#4) |
+| GitHub Actions | actionlint, zizmor | Fixed (#2, #3); 2 documented exceptions (`close-prs` uses `pull_request_target` but never checks out PR code; the Windows build cache is push-only) |
+| Binary hardening | checksec on every built `.deb` / `.rpm` | Found #5 (fixed); all now full RELRO, canary, NX, PIE, FORTIFY |
+| Package compliance | lintian (`.deb`), rpmlint (`.rpm`) | lintian clean; rpmlint 0 errors (see limitations) |
+| Package integrity | GPG signatures checked against the pinned fingerprint (`verify-packages.sh`), including tampered, re-signed and unsigned packages | Only unmodified Learn Linux for Work builds pass |
+| Dependencies | Build-time fetches and vendored code reviewed | No network fetches at build time; OpenSSL 3 comes from the distro, so CVE fixes arrive through normal `apt` / `dnf` updates |
+
+Re-run all of this with `./scripts/security-scan.sh`. It runs every tool in throwaway containers, and the fuzz harnesses are in `tests/fuzz/`.
+
+### Known limitations and residual risk
+
+- **Your tailnet is the access control.** Any device that Tailscale ACLs allow to reach the host gets full desktop control. There is no separate per-user login, so restrict access with [Tailscale ACLs](https://tailscale.com/kb/1018/acls).
+- **Direct Network (LAN / VPN) mode** is off by default. When on, it listens on all interfaces over plain HTTP unless TLS is set up, and the first-open link carries the access token in the URL. Use it only on networks you trust.
+- **Root and your own account** can always reach the host. That is by design: `tailscaled`, the panel and the Waybar module need it, and root already controls the machine.
+- **TailRTC sets its own TLS cipher list**, so it does not follow the system crypto policy on RHEL / Rocky (`update-crypto-policies`). rpmlint reports this as `crypto-policy-non-compliance-openssl`, and it was left unchanged to avoid altering upstream's security behaviour.
+- **Not verified here:** a live Hyprland / Sway session, GPU encoders, and the macOS / Windows builds.
+
+This review is a point-in-time assessment, not a guarantee. The packages are provided as-is, without warranty or support ([Terms & Conditions](https://www.learnlinuxforwork.com/terms)). Report fork-specific vulnerabilities privately via [Security Advisories](https://github.com/learnlinuxforwork/tailremote/security/advisories/new).
 
 ## How It Compares
 

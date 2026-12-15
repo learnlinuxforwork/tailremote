@@ -47,8 +47,8 @@ bad()  { printf 'FAIL  %s  %s\n' "$1" "$2"; fail=1; }
 # <keyid> means another signer, BADSIG means modified after signing.
 gpg_check() { # <label> <sigfile> <datafile or ->
     local st; st="$(gpg --batch --status-fd 1 --verify "$2" "$3" 2>/dev/null)"
-    if printf '%s\n' "$st" | grep -q "^\[GNUPG:\] VALIDSIG $PIN "; then ok "$1"
-    elif printf '%s\n' "$st" | grep -q '^\[GNUPG:\] BADSIG'; then bad "$1" "signature does not match contents (modified after signing)"
+    if grep -q "^\[GNUPG:\] VALIDSIG $PIN " <<< "$st"; then ok "$1"
+    elif grep -q '^\[GNUPG:\] BADSIG' <<< "$st"; then bad "$1" "signature does not match contents (modified after signing)"
     elif id="$(printf '%s\n' "$st" | awk '/^\[GNUPG:\] (NO_PUBKEY|ERRSIG)/ {print $3; exit}')" && [ -n "$id" ]; then
         bad "$1" "signed by someone else (key ID $id), not Learn Linux for Work"
     else bad "$1" "not signed"; fi
@@ -72,7 +72,7 @@ check_rpm() {
     sig="$(printf '%s\n' "$out" | grep -oiE 'signature, key (id|fingerprint):? [0-9a-f]+: [A-Z]+' | head -1)"
     hex="$(printf '%s' "$sig" | awk '{print $(NF-1)}' | tr -d : | tr '[:upper:]' '[:lower:]')"
     pin_lc="$(printf '%s' "$PIN" | tr '[:upper:]' '[:lower:]')"
-    if printf '%s\n' "$out" | grep -qiE ': (BAD|NOTTRUSTED)|digest: BAD|not OK'; then
+    if grep -qiE ': (BAD|NOTTRUSTED)|digest: BAD|not OK' <<< "$out"; then
         bad "$r" "signature or digest does not match contents (modified after signing)"
     elif [ -n "$hex" ] && [ "${sig##*: }" = OK ] && [ "${pin_lc%"$hex"}" != "$pin_lc" ]; then ok "$r"
     elif [ -n "$hex" ] && [ "${sig##*: }" = NOKEY ]; then

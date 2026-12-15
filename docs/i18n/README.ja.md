@@ -173,6 +173,8 @@ TailRemote はクリーンルーム方式で開発している **opinionated な
 
 > **このフォーク：** [learnlinuxforwork/tailremote](https://github.com/learnlinuxforwork/tailremote) では Issue とプルリクエストを歓迎します。PR の自動クローズは upstream リポジトリでのみ動作します。
 
+> **サイバーセキュリティ：** Learn Linux for Work は 2026-12-15 にこのフォークをレビュー・スキャンしました。バックドアは見つかりませんでした。他のローカルユーザーによる乗っ取り（Linux、Tailscale モード）、コンパイラ強化の不足、CI の軽微な問題 3 件を修正しました。詳細：[Cybersecurity](https://github.com/learnlinuxforwork/tailremote#cybersecurity)
+
 <br />
 
 ## サポート

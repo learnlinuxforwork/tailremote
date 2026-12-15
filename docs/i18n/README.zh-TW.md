@@ -173,6 +173,8 @@ TailRemote 是一個**有主見的開源（非開放貢獻）專案**，程式�
 
 > **此 Fork：** [learnlinuxforwork/tailremote](https://github.com/learnlinuxforwork/tailremote) 歡迎 Issue 與 Pull Request；自動關閉 PR 的流程只在上游儲存庫執行。
 
+> **網路安全：** Learn Linux for Work 於 2026-12-15 審查並掃描了此 Fork。未發現後門；已修復一個其他本機使用者可接管桌面的問題（Linux，Tailscale 模式）、編譯器強化缺失以及三個較小的 CI 問題。詳情：[Cybersecurity](https://github.com/learnlinuxforwork/tailremote#cybersecurity)
+
 <br />
 
 ## 贊助支持

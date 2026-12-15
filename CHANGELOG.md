@@ -14,6 +14,13 @@ Each release section is the single source of truth for GitHub Release notes (ext
 - **Self-contained fork**: Issues, security advisories, Linux download links, the systemd unit's `Documentation=`, and the PKGBUILD `url` now point at this repository. The auto-close-PR workflow runs only on the upstream repository.
 - **Documentation**: README (all Linux sections, install table, new *Supported & tested Linux distributions* section), all eight translated READMEs, `SKILL.md`, `docs/DEVELOPMENT.md`, `SECURITY.md` and the TailRTC README now cover Ubuntu, Rocky Linux and RHEL. The `tailremote --help` banner lists the supported distros.
 
+### Security
+- **Cybersecurity review** ([README](README.md#cybersecurity)): Learn Linux for Work reviewed and scanned the fork. No backdoors were found.
+- **Local-user desktop takeover fixed (High, Linux, Tailscale mode)**: TailHTTP now accepts a loopback connection only if its exact `ESTABLISHED` 4-tuple in `/proc/net/tcp` is owned by root (`tailscaled`) or by the user running TailRemote. Before this, any local account could forge `X-Forwarded-For` / `Host` and control the logged-in user's desktop, clipboard and files.
+- **Compiler hardening on every package**: the Debian-built `.deb` and the EL9 `.rpm` were missing a stack canary and `_FORTIFY_SOURCE`. `build-deb.sh` now uses `dpkg-buildflags` and the spec uses `%set_build_flags`, and checksec confirms full RELRO, canary, NX, PIE and FORTIFY on all packages.
+- **CI hardening**: release-workflow inputs move to `env:` with validation (template injection), every action is pinned to a commit SHA, and `persist-credentials: false` is set on every checkout.
+- **Tooling**: `scripts/security-scan.sh` (gitleaks, semgrep, cppcheck, `-fanalyzer`, shellcheck, actionlint, zizmor, checksec, ASan/UBSan, libFuzzer), fuzz harnesses in `tests/fuzz/`, and `.gitleaksignore` for test fixtures.
+
 ### Fixes
 - **Linux build with `_FORTIFY_SOURCE=3` (GCC 14 / EL10)**: Made the `/dev/urandom` read bound explicit in `tr_host_generate_random_hex` so hardened distro builds no longer fail on a false-positive `-Werror=stringop-overflow` (no behaviour change).
 
