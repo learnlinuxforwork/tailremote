@@ -59,13 +59,13 @@ Everything else is upstream TailRemote. See [CHANGELOG.md](CHANGELOG.md) (*Unrel
 
 > **Disclaimer:** The Ubuntu `.deb` and Rocky Linux / RHEL `.rpm` packages are built and signed by [Learn Linux for Work](https://www.learnlinuxforwork.com) and provided **as-is, without warranty or support**. Use is subject to the [Terms & Conditions](https://www.learnlinuxforwork.com/terms). For TailRemote itself, see the upstream project.
 
-**Package signatures.** Releases are signed with the Learn Linux for Work key, *Shea Bennett (Learn Linux for Work) &lt;shea@sheastech.io&gt;*, fingerprint `9A12 5A76 883E 5BD8 21EF  E88C E986 2746 AD86 F3A7` ([public key](linux/packaging/RPM-GPG-KEY-learnlinuxforwork), also at `https://rdp.learnlinuxforwork.com/RPM-GPG-KEY-learnlinuxforwork`):
+**Package signatures.** Official releases are signed with the Learn Linux for Work key, *Shea Bennett (Learn Linux for Work) &lt;shea@sheastech.io&gt;*, fingerprint `9A12 5A76 883E 5BD8 21EF  E88C E986 2746 AD86 F3A7`, pinned in [`linux/packaging/SIGNING-KEY-FINGERPRINT`](linux/packaging/SIGNING-KEY-FINGERPRINT) ([public key](linux/packaging/RPM-GPG-KEY-learnlinuxforwork), also at `https://rdp.learnlinuxforwork.com/RPM-GPG-KEY-learnlinuxforwork`). Anyone is free to fork, rebuild and sign their own packages; those verify as **signed by someone else**, and any package changed after signing fails verification:
 
 ```bash
-gpg --import RPM-GPG-KEY-learnlinuxforwork
-gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt --ignore-missing
-sudo rpm --import RPM-GPG-KEY-learnlinuxforwork && rpm -K tailremote-*.rpm   # Rocky Linux / RHEL
+linux/packaging/verify-packages.sh ~/Downloads/tailremote-release/   # OK only for unmodified Learn Linux for Work builds
 ```
+
+Or by hand: `gpg --import RPM-GPG-KEY-learnlinuxforwork && gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt` (check the fingerprint), then `sha256sum -c SHA256SUMS.txt --ignore-missing`; for `.rpm`, `sudo rpm --import RPM-GPG-KEY-learnlinuxforwork && rpm -K tailremote-*.rpm`.
 
 Ask your agent to install it:
 

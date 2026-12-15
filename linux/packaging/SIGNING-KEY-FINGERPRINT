@@ -1,0 +1,6 @@
+# Learn Linux for Work package signing key (official .deb / .rpm releases of
+# github.com/learnlinuxforwork/tailremote). Only packages whose signature
+# verifies against THIS fingerprint are Learn Linux for Work builds; anything
+# rebuilt, modified or re-signed verifies as another signer or fails.
+# Shea Bennett (Learn Linux for Work) <shea@sheastech.io>, RSA-4096, expires 2029-12-14
+9A125A76883E5BD821EFE88CE9862746AD86F3A7

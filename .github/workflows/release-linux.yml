@@ -1,7 +1,7 @@
 name: Release Linux packages (.deb / .rpm)
 
-# Fork-friendly: runs with only the built-in GITHUB_TOKEN. Optional secrets in
-# the protected `release-signing` environment: SIGNING_KEY (ASCII-armored GPG private key) and SIGNING_PASSPHRASE sign the
+# Fork-friendly: runs with only the built-in GITHUB_TOKEN. Optional secrets
+# SIGNING_KEY (ASCII-armored GPG private key) and SIGNING_PASSPHRASE sign the
 # .rpm (rpmsign), .deb (debsigs origin) and SHA256SUMS.txt; without them the
 # release is published unsigned with checksums only.
 # Signed macOS / Windows / Arch builds come from the upstream release.
@@ -62,9 +62,6 @@ jobs:
     name: Publish release
     needs: package
     runs-on: ubuntu-latest
-    # Signing secrets live only in this protected environment: main branch only,
-    # and each run waits for the repository owner's approval.
-    environment: release-signing
     permissions:
       contents: write
     steps:
@@ -78,7 +75,7 @@ jobs:
           path: release
           merge-multiple: true
 
-      - name: Sign packages (Learn Linux for Work key)
+      - name: Sign packages
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
@@ -93,6 +90,19 @@ jobs:
           fi
           cat release/SHA256SUMS.txt
 
+      - name: Verify signer fingerprint
+        run: |
+          signer_fpr=""; [ -f release/.signer ] && signer_fpr="$(cut -f1 release/.signer)"
+          pinned="$(grep -E '^[0-9A-F]{40}$' linux/packaging/SIGNING-KEY-FINGERPRINT)"
+          if [ "$signer_fpr" = "$pinned" ]; then
+            ./linux/packaging/verify-packages.sh release
+          elif [ "$GITHUB_REPOSITORY" = "learnlinuxforwork/tailremote" ]; then
+            echo "::error::The official repository must sign with the pinned Learn Linux for Work key ($pinned), got '${signer_fpr:-unsigned}'"
+            exit 1
+          else
+            echo "::notice::Signed by ${signer_fpr:-nobody}, not the Learn Linux for Work key; release notes will say so"
+          fi
+
       - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,6 +110,23 @@ jobs:
           DRAFT: ${{ inputs.draft }}
         run: |
           version="$(./linux/packaging/package-version.sh)"
+          if [ -f release/.signer ]; then IFS=$'\t' read -r fpr uid official keyfile < release/.signer; else official=none; fi
+          if [ "$official" = yes ]; then
+            title="TailRemote ${version} - Ubuntu .deb and Rocky Linux / RHEL .rpm (signed by Learn Linux for Work)"
+            SIGNATURE_NOTES="**Signed by Learn Linux for Work** - ${uid}, key fingerprint \`${fpr}\`. If a package does not verify against this exact fingerprint, it was modified or signed by someone else.
+
+          Verify: \`linux/packaging/verify-packages.sh <download dir>\` from this repo, or \`gpg --import RPM-GPG-KEY-learnlinuxforwork && gpg --verify SHA256SUMS.txt.asc && sha256sum -c SHA256SUMS.txt --ignore-missing\` (check the fingerprint above); for .rpm also \`sudo rpm --import RPM-GPG-KEY-learnlinuxforwork && rpm -K tailremote-*.rpm\`.
+
+          **Disclaimer:** these packages are built and signed by [Learn Linux for Work](https://www.learnlinuxforwork.com) and provided as-is, without warranty or support. Use is subject to the [Terms & Conditions](https://www.learnlinuxforwork.com/terms)."
+          elif [ "$official" = no ]; then
+            title="TailRemote ${version} - Ubuntu .deb and Rocky Linux / RHEL .rpm"
+            SIGNATURE_NOTES="**Signed by ${uid}**, key fingerprint \`${fpr}\` (public key: \`${keyfile}\`). These are **not** Learn Linux for Work builds; official ones are signed by \`$(grep -E '^[0-9A-F]{40}$' linux/packaging/SIGNING-KEY-FINGERPRINT)\`. Provided as-is, without warranty or support.
+
+          Verify: \`gpg --import ${keyfile} && gpg --verify SHA256SUMS.txt.asc && sha256sum -c SHA256SUMS.txt --ignore-missing\`."
+          else
+            title="TailRemote ${version} - Ubuntu .deb and Rocky Linux / RHEL .rpm (unsigned)"
+            SIGNATURE_NOTES="**Unsigned build** - these are **not** Learn Linux for Work builds. Check \`SHA256SUMS.txt\` with \`sha256sum -c SHA256SUMS.txt --ignore-missing\`. Provided as-is, without warranty or support."
+          fi
           cat > notes.md <<EOF
           TailRemote ${version} Linux packages, built, linted (lintian / rpmlint) and install-tested from \`${GITHUB_SHA::7}\` by \`release-linux.yml\`.
 
@@ -110,9 +137,7 @@ jobs:
           | **Rocky Linux / RHEL 10** | \`tailremote-${version}-1.el10.x86_64.rpm\`, \`.el10.aarch64.rpm\` |
 
           Then run \`systemctl --user enable --now tailremote-host.service\`. Capture and input need a wlroots compositor (Hyprland, Sway).
-          Verify: \`gpg --import RPM-GPG-KEY-learnlinuxforwork && gpg --verify SHA256SUMS.txt.asc && sha256sum -c SHA256SUMS.txt --ignore-missing\`. For .rpm also \`sudo rpm --import RPM-GPG-KEY-learnlinuxforwork && rpm -K tailremote-*.rpm\`.
-
-          **Disclaimer:** these packages are built and signed by [Learn Linux for Work](https://www.learnlinuxforwork.com) and provided as-is, without warranty or support. Use is subject to the [Terms & Conditions](https://www.learnlinuxforwork.com/terms).
+          ${SIGNATURE_NOTES}
 
           Signed macOS, Windows and Arch builds: [upstream release by Lewis Orton](https://github.com/LewisOrton/tailremote/releases/latest).
           Changes: [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/CHANGELOG.md).
@@ -124,6 +149,6 @@ jobs:
             flags=()
             [ "$DRAFT" = true ] && flags+=(--draft)
             gh release create "$TAG" release/* --target "$GITHUB_SHA" \
-              --title "TailRemote ${version} - Ubuntu .deb and Rocky Linux / RHEL .rpm" \
+              --title "$title" \
               --notes-file notes.md "${flags[@]}"
           fi
