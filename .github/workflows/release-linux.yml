@@ -1,7 +1,7 @@
 name: Release Linux packages (.deb / .rpm)
 
-# Fork-friendly: runs with only the built-in GITHUB_TOKEN. Optional secrets
-# SIGNING_KEY (ASCII-armored GPG private key) and SIGNING_PASSPHRASE sign the
+# Fork-friendly: runs with only the built-in GITHUB_TOKEN. Optional secrets in
+# the protected `release-signing` environment: SIGNING_KEY (ASCII-armored GPG private key) and SIGNING_PASSPHRASE sign the
 # .rpm (rpmsign), .deb (debsigs origin) and SHA256SUMS.txt; without them the
 # release is published unsigned with checksums only.
 # Signed macOS / Windows / Arch builds come from the upstream release.
@@ -62,6 +62,9 @@ jobs:
     name: Publish release
     needs: package
     runs-on: ubuntu-latest
+    # Signing secrets live only in this protected environment: main branch only,
+    # and each run waits for the repository owner's approval.
+    environment: release-signing
     permissions:
       contents: write
     steps:
