@@ -6,9 +6,9 @@
 
 # TailRemote
 
-**0.5 MB 네이티브 원격 데스크톱 (macOS · Windows · Omarchy), 초저지연, 부드러운 화면, Tailscale 기반.**
+**0.5 MB 네이티브 원격 데스크톱 (macOS · Windows · Linux: Omarchy · Ubuntu · Rocky Linux / RHEL), 초저지연, 부드러운 화면, Tailscale 기반.**
 
-**[웹사이트](https://tailremote.com/ko)** &nbsp;·&nbsp; **[문서](https://tailremote.com/ko/docs)** &nbsp;·&nbsp; **[SKILL.md](../../SKILL.md)** &nbsp;·&nbsp; **[후원하기](https://buymeacoffee.com/lewisorton)**
+**[웹사이트](https://tailremote.com/ko)** &nbsp;·&nbsp; **[Ubuntu / Rocky Linux / RHEL 페이지](https://rdp.learnlinuxforwork.com)** &nbsp;·&nbsp; **[문서](https://tailremote.com/ko/docs)** &nbsp;·&nbsp; **[SKILL.md](../../SKILL.md)** &nbsp;·&nbsp; **[후원하기](https://buymeacoffee.com/lewisorton)**
 
 <sub>
 <a href="../../README.md">English</a> ·
@@ -42,6 +42,19 @@
 
 ## 빠른 시작
 
+## 이 포크에 대하여
+
+이 저장소는 **TailRemote**의 [Learn Linux for Work](https://learnlinuxforwork.com) 포크입니다. TailRemote는 **[Lewis Orton](https://lewiso.com/about)**이 만들고 유지 관리합니다([LewisOrton/tailremote](https://github.com/LewisOrton/tailremote), AGPL-3.0). 설계, 네이티브 호스트, TailRTC, TailHTTP, 웹 뷰어는 모두 Lewis Orton의 작업입니다. 이 포크는 upstream을 따라가며 [SheasTech](https://github.com/sheastech)가 기여한 Linux 배포판 지원을 추가합니다:
+
+- **Ubuntu용 `.deb`와 Rocky Linux / RHEL용 `.rpm`** (Arch 패키지와 동일한 파일 구성).
+- **의존성 설치 스크립트** (`linux/packaging/install-deps.sh`): `.deb` / `.rpm` 계열을 감지하고 CMake ≥ 3.20, OpenSSL ≥ 3을 확인합니다.
+- **패키지 규격 준수**: `lintian`(`.deb`)과 `rpmlint`(`.rpm`), `tailremote(1)` 매뉴얼 페이지, Debian changelog, 전체 RELRO 포함.
+- **Docker 테스트 매트릭스** (`scripts/test-linux-distros.sh`)와 CI: Ubuntu, Rocky Linux, RHEL과 함께 Debian, Fedora에서 빌드, 단위 테스트, lint, 설치, 제거를 검증합니다.
+- **하드닝 빌드 수정**: `_FORTIFY_SOURCE=3`(GCC 14 / EL10)에서도 빌드되며 동작 변경은 없습니다.
+- **문서**: 모든 언어의 README와 공개 페이지 **[rdp.learnlinuxforwork.com](https://rdp.learnlinuxforwork.com)**.
+
+그 밖의 모든 것은 upstream TailRemote입니다. macOS와 Windows 다운로드는 그대로입니다. 자세한 내용은 [CHANGELOG.md](../../CHANGELOG.md)를 참고하세요.
+
 Agent에게 설치를 맡겨 보세요:
 
 ```text
@@ -55,10 +68,14 @@ https://tailremote.com/SKILL.md 를 읽고 이 컴퓨터에 TailRemote를 설치
 | **macOS** | macOS 13.0+ (Apple Silicon) | [TailRemote-arm64.dmg](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-arm64.dmg) (0.52 MB) · [R2 미러](https://dl.tailremote.com/releases/latest/TailRemote-arm64.dmg) |
 | **Windows** | Windows 10 / 11 (x64) | [TailRemote-windows-x64-setup.exe](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64-setup.exe) (0.49 MB) · [포터블 .zip](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64.zip) · [R2 미러](https://dl.tailremote.com/releases/latest/TailRemote-windows-x64-setup.exe) |
 | **Omarchy** | Arch Linux · Hyprland (x86_64) | [Arch `.pkg.tar.zst`](https://github.com/LewisOrton/tailremote/releases/latest) (~293 KB) · `pacman -U tailremote-*.pkg.tar.zst` |
+| **Ubuntu** | `.deb` · x86_64 / arm64 · Hyprland / Sway | 소스에서 `.deb` 빌드 · `sudo apt install ./tailremote_*.deb` · [releases](https://github.com/learnlinuxforwork/tailremote/releases/latest) |
+| **Rocky Linux / RHEL** | `.rpm` · x86_64 / aarch64 · Hyprland / Sway | 소스에서 `.rpm` 빌드 · `sudo dnf install ./tailremote-*.rpm` · [releases](https://github.com/learnlinuxforwork/tailremote/releases/latest) |
 
 1. **호스트 설치** - macOS는 **TailRemote.app**을 `/Applications`로 옮긴 뒤 **화면 기록** 및 **손쉬운 사용** 권한을 허용하고, Windows는 단일 설치 파일을 실행합니다([windows/README.md](../../windows/README.md) 참고). Omarchy(Arch Linux · Hyprland)에서는 `sudo pacman -U tailremote-*.pkg.tar.zst`로 `.pkg.tar.zst` 패키지를 설치한 뒤 `systemctl --user enable --now tailremote-host.service`로 사용자 서비스를 활성화합니다.
 2. **HTTPS Certificates 활성화** - [Tailscale 관리 콘솔](https://login.tailscale.com/admin/dns)에서 HTTPS 인증서를 켜거나, 로컬 LAN, Headscale, NetBird, ZeroTier, 자체 WireGuard용 **LAN / VPN** 모드로 전환하세요.
 3. **연결** - 아무 브라우저에서 `https://<your-machine>.ts.net:7443`을 열거나 TailRemote 창의 QR 코드를 스캔하세요. TailRemote 뷰어 앱은 필요 없습니다(Tailscale 모드에서는 기기가 tailnet에 연결되어 있어야 하며 LAN / VPN 모드에서는 바로 열 수 있습니다).
+
+**지원 및 테스트된 Linux 배포판:** Omarchy / Arch Linux, **Ubuntu** (`.deb`), **Rocky Linux / RHEL** (`.rpm`). 각 배포판은 [`scripts/test-linux-distros.sh`](../../scripts/test-linux-distros.sh)로 Docker에서 빌드, `ctest` 테스트, `.deb` / `.rpm` 패키징, 새 컨테이너 설치까지 검증합니다. 화면 캡처와 입력에는 wlroots 컴포지터(Hyprland, Sway)가 필요하며 GNOME과 KDE는 아직 지원하지 않습니다. 자세한 내용은 [README.md](../../README.md#supported--tested-linux-distributions)를 참고하세요. 패키지는 `lintian` / `rpmlint`로도 검증하며 Debian과 Fedora에서도 테스트합니다.
 
 > **엄격한 Tailscale 권한 / 방화벽 환경:** 웹 UI는 `tcp:7443`을, WebRTC 미디어는 임시 P2P UDP(`udp:*`)를 사용합니다. ICE가 `checking`에서 멈추지 않도록 뷰어에서 호스트로의 두 통신을 모두 허용하세요.
 
@@ -69,14 +86,14 @@ https://tailremote.com/SKILL.md 를 읽고 이 컴퓨터에 TailRemote를 설치
 | | **TailRemote** | TeamViewer / AnyDesk | RustDesk | Parsec | Moonlight + Sunshine |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **브라우저 뷰어 (클라이언트 설치 불필요)** | **지원 (모든 브라우저)** | 웹 (계정 / 클라우드 필요) | 웹 (Pro / 프리뷰) | 미지원 | 미지원 |
-| **호스트 설치 크기** | **0.52 MB** macOS / **0.49 MB** Win / **~293 KB** Omarchy | ~100-200 MB+ | ~20-40 MB | ~25-70 MB | ~40-100+ MB |
+| **호스트 설치 크기** | **0.52 MB** macOS / **0.49 MB** Win / **~293 KB** Omarchy / **~280 KB** Ubuntu `.deb` / **~285-305 KB** Rocky · RHEL `.rpm` | ~100-200 MB+ | ~20-40 MB | ~25-70 MB | ~40-100+ MB |
 | **벤더 릴레이·유료 장벽 없음** | **지원** (AGPL-3.0, Tailscale / LAN) | 미지원 (팝업 / 유료) | 자체 호스팅 또는 릴레이 | 계정 / Warp 유료 | **지원** (LAN / VPN) |
 | **최대 120fps 하드웨어 HEVC** | **지원** | 미지원 (오피스 FPS) | 일부 지원 | **지원** | **지원** |
 | **가상 디스플레이 + 화면 맞춤** | **지원** (네이티브 / 원클릭 VDD) | 제한적 / 유료 | 수동 설정 | 유료 (Warp) | 수동 설정 |
 | **원격 잠금 해제 (잠금화면 / UAC)** | **지원** (네이티브 서비스) | **지원** | **지원** | 제한적 | **지원** |
 | **에이전트용 CLI + `SKILL.md`** | **지원** | 미지원 | 미지원 | 미지원 | 미지원 |
 | **비전문가 대상 즉석 원격 지원** | 미지원 (Tailscale 또는 LAN/VPN 필요) | **지원** | **지원** | 계정 필요 | 미지원 (LAN / VPN) |
-| **Linux 호스트** | **지원** (Omarchy · Arch / Hyprland) | **지원** | **지원** | 클라이언트만 | **지원** |
+| **Linux 호스트** | **지원** (Omarchy / Arch · Ubuntu (.deb) · Rocky Linux / RHEL (.rpm)) | **지원** | **지원** | 클라이언트만 | **지원** |
 | **HDR / 4:4:4 / 게임패드 스트리밍** | 미지원 (4:2:0 SDR 데스크톱 중심) | 미지원 | 미지원 | **지원** (4:4:4 유료) | **지원** |
 
 <br />
@@ -135,6 +152,11 @@ open ~/Applications/TailRemote.app
 ./tailrtc/scripts/build_mbedtls_min.sh
 cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build linux/build
+# Ubuntu (`.deb`), Rocky Linux / RHEL (`.rpm`)
+sudo ./linux/packaging/install-deps.sh --with-packaging
+./linux/packaging/deb/build-deb.sh    # Ubuntu       -> dist/*.deb
+./linux/packaging/rpm/build-rpm.sh    # Rocky / RHEL -> dist/*.rpm
+./scripts/test-linux-distros.sh       # Docker: build, test, package, install
 ```
 
 Apple 공증(`macos/release.sh`), 벤치마크, E2E 테스트 방법은 **[docs/DEVELOPMENT.md](../DEVELOPMENT.md)**를 참고하세요.
@@ -147,7 +169,9 @@ Apple 공증(`macos/release.sh`), 벤치마크, E2E 테스트 방법은 **[docs/
 
 다음 목표는 Omarchy / Hyprland를 넘어 더 넓은 Linux 데스크톱 환경 지원입니다.
 
-TailRemote는 클린룸 방식으로 유지되는 **명확한 방향성을 가진 오픈소스(오픈 컨트리뷰션이 아닌) 프로젝트**이므로, 외부 Pull Request와 코드 패치 또는 구현 제안은 필요하지 않으며 받지 않습니다(외부 PR은 자동으로 닫힙니다). 재현 단계가 포함된 명확한 버그 리포트, 테스트 케이스, `tailremote status`를 포함한 실제 환경 진단 정보, 기능 및 설계 방향 제안을 [Issue](https://github.com/LewisOrton/tailremote/issues)로 남겨 주시면 큰 도움이 됩니다.
+TailRemote는 클린룸 방식으로 유지되는 **명확한 방향성을 가진 오픈소스(오픈 컨트리뷰션이 아닌) 프로젝트**이므로, 외부 Pull Request와 코드 패치 또는 구현 제안은 필요하지 않으며 받지 않습니다(외부 PR은 자동으로 닫힙니다). 재현 단계가 포함된 명확한 버그 리포트, 테스트 케이스, `tailremote status`를 포함한 실제 환경 진단 정보, 기능 및 설계 방향 제안을 [Issue](https://github.com/learnlinuxforwork/tailremote/issues)로 남겨 주시면 큰 도움이 됩니다.
+
+> **이 포크:** [learnlinuxforwork/tailremote](https://github.com/learnlinuxforwork/tailremote)는 이슈와 풀 리퀘스트를 환영합니다. PR 자동 닫기는 upstream 저장소에서만 동작합니다.
 
 <br />
 

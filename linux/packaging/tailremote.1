@@ -1,0 +1,76 @@
+.TH TAILREMOTE 1 "December 2026" "TailRemote" "User Commands"
+.SH NAME
+tailremote \- native Wayland remote desktop host over Tailscale and LAN
+.SH SYNOPSIS
+.B tailremote
+.RI [ command ]
+.RI [ options ]
+.SH DESCRIPTION
+.B tailremote
+streams a wlroots Wayland desktop (Hyprland, Sway) to any browser using
+hardware HEVC/H.264 over peer-to-peer WebRTC, via Tailscale or a LAN/VPN.
+It ships as an Arch package, a
+.B .deb
+for Ubuntu and a
+.B .rpm
+for Rocky Linux / RHEL.
+.SH COMMANDS
+.TP
+.B (none)
+Open the native Wayland Hub UI, or start the host when headless.
+.TP
+.BR panel " [" \fIoptions\fR ]
+Open the native Wayland Hub UI.
+.TP
+.BR up " [" \fIoptions\fR ]
+Start the TailRemote host server.
+.TP
+.B status
+Show Tailscale, display, encoder and desktop status.
+.TP
+.BR \-\-version ", " \-v
+Print the version.
+.TP
+.BR \-\-help ", " \-h
+Show the full option list.
+.SH OPTIONS FOR UP
+.TP
+.BI \-\-port " N"
+Local HTTP listen port (default 7442).
+.TP
+.BI \-\-https\-port " N"
+Tailscale Serve HTTPS port (default 7443).
+.TP
+.BI \-\-web\-dir " DIR"
+Path to the web viewer assets (default /usr/share/tailremote/web).
+.TP
+.B \-\-headless
+Create a headless Hyprland output if no display exists.
+.TP
+.B \-\-direct
+Direct Network mode (listen on 0.0.0.0 with session token authentication).
+.TP
+.BI \-\-token " TOKEN"
+Custom token for
+.BR \-\-direct .
+.TP
+.B \-\-no\-serve
+Do not run
+.BR "tailscale serve \-\-bg" .
+.SH OPTIONS FOR PANEL
+.TP
+.BI \-\-port " N"
+Local host HTTP port to query (default 7442).
+.TP
+.BI \-\-theme " FILE"
+Override the theme palette file (colors.toml).
+.SH FILES
+.TP
+.I ~/.config/systemd/user/ \fRand\fP /usr/lib/systemd/user/tailremote\-host.service
+User service; enable with
+.BR "systemctl \-\-user enable \-\-now tailremote\-host.service" .
+.SH NOTES
+Screen capture and input require a wlroots compositor such as Hyprland or Sway.
+.SH SEE ALSO
+.BR tailscale (1),
+.BR systemctl (1)

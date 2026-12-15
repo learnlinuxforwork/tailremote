@@ -62,8 +62,10 @@ void tr_host_generate_random_hex(char *out, size_t nbytes) {
     int fd = open("/dev/urandom", O_RDONLY);
     size_t got = 0;
     if (fd >= 0) {
-        while (got < nbytes) {
-            ssize_t r = read(fd, raw + got, nbytes - got);
+        while (got < nbytes && got < sizeof(raw)) {
+            size_t want = nbytes - got;
+            if (want > sizeof(raw) - got) want = sizeof(raw) - got;
+            ssize_t r = read(fd, raw + got, want);
             if (r <= 0) break;
             got += (size_t)r;
         }

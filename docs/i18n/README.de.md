@@ -6,9 +6,9 @@
 
 # TailRemote
 
-**0,5 MB nativer Remote-Desktop (macOS · Windows · Omarchy), extrem niedrige Latenz, butterweich, auf Basis von Tailscale.**
+**0,5 MB nativer Remote-Desktop (macOS · Windows · Linux: Omarchy · Ubuntu · Rocky Linux / RHEL), extrem niedrige Latenz, butterweich, auf Basis von Tailscale.**
 
-**[Website](https://tailremote.com/de)** &nbsp;·&nbsp; **[Docs](https://tailremote.com/de/docs)** &nbsp;·&nbsp; **[SKILL.md](../../SKILL.md)** &nbsp;·&nbsp; **[Unterstützen](https://buymeacoffee.com/lewisorton)**
+**[Website](https://tailremote.com/de)** &nbsp;·&nbsp; **[Ubuntu / Rocky Linux / RHEL Seite](https://rdp.learnlinuxforwork.com)** &nbsp;·&nbsp; **[Docs](https://tailremote.com/de/docs)** &nbsp;·&nbsp; **[SKILL.md](../../SKILL.md)** &nbsp;·&nbsp; **[Unterstützen](https://buymeacoffee.com/lewisorton)**
 
 <sub>
 <a href="../../README.md">English</a> ·
@@ -42,6 +42,19 @@
 
 ## Schnellstart
 
+## Über diesen Fork
+
+Dies ist der [Learn Linux for Work](https://learnlinuxforwork.com)-Fork von **TailRemote**, das von **[Lewis Orton](https://lewiso.com/about)** entwickelt und gepflegt wird ([LewisOrton/tailremote](https://github.com/LewisOrton/tailremote), AGPL-3.0). Design, native Hosts, TailRTC, TailHTTP und der Web-Viewer stammen von Lewis Orton. Dieser Fork folgt Upstream und ergänzt Linux-Distributionsunterstützung, beigetragen von [SheasTech](https://github.com/sheastech):
+
+- **`.deb` für Ubuntu und `.rpm` für Rocky Linux / RHEL**, mit demselben Dateilayout wie das Arch-Paket.
+- **Abhängigkeits-Installer** (`linux/packaging/install-deps.sh`): erkennt die `.deb`- bzw. `.rpm`-Familie und prüft CMake ≥ 3.20 und OpenSSL ≥ 3.
+- **Paketkonformität**: `lintian` (`.deb`) und `rpmlint` (`.rpm`), mit Manpage `tailremote(1)`, Debian-Changelog und vollem RELRO.
+- **Docker-Testmatrix** (`scripts/test-linux-distros.sh`) und CI: Build, Unit-Tests, Lint, Installation und Entfernung auf Ubuntu, Rocky Linux und RHEL, zusätzlich Debian und Fedora.
+- **Härtungs-Fix** für Builds mit `_FORTIFY_SOURCE=3` (GCC 14 / EL10), ohne Verhaltensänderung.
+- **Dokumentation** in allen README-Sprachen sowie die öffentliche Seite **[rdp.learnlinuxforwork.com](https://rdp.learnlinuxforwork.com)**.
+
+Alles andere ist Upstream-TailRemote; macOS- und Windows-Downloads bleiben unverändert. Details in [CHANGELOG.md](../../CHANGELOG.md).
+
 Lass deinen Agent es installieren:
 
 ```text
@@ -55,10 +68,14 @@ Oder auf dem traditionellen Weg:
 | **macOS** | macOS 13.0+ (Apple Silicon) | [TailRemote-arm64.dmg](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-arm64.dmg) (0,52 MB) · [R2-Mirror](https://dl.tailremote.com/releases/latest/TailRemote-arm64.dmg) |
 | **Windows** | Windows 10 / 11 (x64) | [TailRemote-windows-x64-setup.exe](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64-setup.exe) (0,49 MB) · [Portable .zip](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64.zip) · [R2-Mirror](https://dl.tailremote.com/releases/latest/TailRemote-windows-x64-setup.exe) |
 | **Omarchy** | Arch Linux · Hyprland (x86_64) | [Arch `.pkg.tar.zst`](https://github.com/LewisOrton/tailremote/releases/latest) (~293 KB) · `pacman -U tailremote-*.pkg.tar.zst` |
+| **Ubuntu** | `.deb` · x86_64 / arm64 · Hyprland / Sway | `.deb` aus dem Quellcode bauen · `sudo apt install ./tailremote_*.deb` · [releases](https://github.com/learnlinuxforwork/tailremote/releases/latest) |
+| **Rocky Linux / RHEL** | `.rpm` · x86_64 / aarch64 · Hyprland / Sway | `.rpm` aus dem Quellcode bauen · `sudo dnf install ./tailremote-*.rpm` · [releases](https://github.com/learnlinuxforwork/tailremote/releases/latest) |
 
 1. **Host installieren** - auf macOS **TailRemote.app** in `/Applications` ziehen und **Bildschirmaufnahme** sowie **Bedienungshilfen** erlauben; auf Windows den Single-File-Installer ausführen (siehe [windows/README.md](../../windows/README.md)); auf Omarchy (Arch Linux · Hyprland) das `.pkg.tar.zst`-Paket per `sudo pacman -U tailremote-*.pkg.tar.zst` installieren und den Benutzerdienst mit `systemctl --user enable --now tailremote-host.service` aktivieren.
 2. **HTTPS Certificates aktivieren** in deiner [Tailscale Admin Console](https://login.tailscale.com/admin/dns) - oder TailRemote in den **LAN / VPN**-Modus für lokale Netze, Headscale, NetBird, ZeroTier oder eigenes WireGuard schalten.
 3. **Verbinden** durch Öffnen von `https://<your-machine>.ts.net:7443` im Browser oder Scannen des QR-Codes in TailRemote - ohne TailRemote-Viewer-App (im Tailscale-Modus muss das Gerät im Tailnet sein; im LAN-/VPN-Modus direkt öffnen).
+
+**Unterstützte & getestete Linux-Distributionen:** Omarchy / Arch Linux, **Ubuntu** (`.deb`), **Rocky Linux / RHEL** (`.rpm`). Jede Distribution wird per [`scripts/test-linux-distros.sh`](../../scripts/test-linux-distros.sh) in Docker gebaut, mit `ctest` getestet, als `.deb` / `.rpm` paketiert und in einen frischen Container installiert. Bildschirmaufnahme und Eingabe benötigen einen wlroots-Compositor (Hyprland, Sway); GNOME und KDE werden noch nicht unterstützt. Details siehe [README.md](../../README.md#supported--tested-linux-distributions). Pakete werden zusätzlich mit `lintian` / `rpmlint` geprüft und auch auf Debian und Fedora getestet.
 
 > **Restriktive Tailscale-Grants / Firewalls:** Die Web-UI nutzt `tcp:7443`, während WebRTC-Medien dynamisches Peer-to-Peer-UDP (`udp:*`) verwenden. Erlaube beides vom Viewer zum Host, damit ICE nicht bei `checking` hängen bleibt.
 
@@ -69,14 +86,14 @@ Oder auf dem traditionellen Weg:
 | | **TailRemote** | TeamViewer / AnyDesk | RustDesk | Parsec | Moonlight + Sunshine |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Browser-Viewer (keine Client-App)** | **Ja (jeder Browser)** | Web (Konto / Cloud) | Web (Pro / Vorschau) | Nein | Nein |
-| **Host-Paketgröße** | **0,52 MB** macOS / **0,49 MB** Win / **~293 KB** Omarchy | ~100-200 MB+ | ~20-40 MB | ~25-70 MB | ~40-100+ MB |
+| **Host-Paketgröße** | **0,52 MB** macOS / **0,49 MB** Win / **~293 KB** Omarchy / **~280 KB** Ubuntu `.deb` / **~285-305 KB** Rocky · RHEL `.rpm` | ~100-200 MB+ | ~20-40 MB | ~25-70 MB | ~40-100+ MB |
 | **Kein Cloud-Relay & keine Paywall** | **Ja** (AGPL-3.0, Tailscale / LAN) | Nein (Abo / Popups) | Self-Host oder Relay | Konto / Warp bezahlt | **Ja** (LAN / VPN) |
 | **Hardware-HEVC bis 120fps** | **Ja** | Nein (Office-FPS) | Teilweise | **Ja** | **Ja** |
 | **Virtuelles Display + Match Screen** | **Ja** (nativ / 1-Klick-VDD) | Begrenzt / bezahlt | Manuell | Bezahlt (Warp) | Manuell |
 | **Remote-Entsperrung (Sperrbildschirm / UAC)** | **Ja** (nativer Dienst) | **Ja** | **Ja** | Eingeschränkt | **Ja** |
 | **Agent-taugliche CLI + `SKILL.md`** | **Ja** | Nein | Nein | Nein | Nein |
 | **Ad-hoc-Support für Laien** | Nein (Tailscale oder LAN/VPN nötig) | **Ja** | **Ja** | Konto nötig | Nein (LAN / VPN) |
-| **Linux-Host** | **Ja** (Omarchy · Arch / Hyprland) | **Ja** | **Ja** | Nur Client | **Ja** |
+| **Linux-Host** | **Ja** (Omarchy / Arch · Ubuntu (.deb) · Rocky Linux / RHEL (.rpm)) | **Ja** | **Ja** | Nur Client | **Ja** |
 | **HDR / 4:4:4 / Gamepad-Streaming** | Nein (4:2:0-SDR-Desktop-Fokus) | Nein | Nein | **Ja** (4:4:4 bezahlt) | **Ja** |
 
 <br />
@@ -135,6 +152,11 @@ open ~/Applications/TailRemote.app
 ./tailrtc/scripts/build_mbedtls_min.sh
 cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build linux/build
+# Ubuntu (`.deb`), Rocky Linux / RHEL (`.rpm`)
+sudo ./linux/packaging/install-deps.sh --with-packaging
+./linux/packaging/deb/build-deb.sh    # Ubuntu       -> dist/*.deb
+./linux/packaging/rpm/build-rpm.sh    # Rocky / RHEL -> dist/*.rpm
+./scripts/test-linux-distros.sh       # Docker: build, test, package, install
 ```
 
 Anleitungen für Apple-Notarisierung (`macos/release.sh`), Benchmarks und E2E-Tests findest du in **[docs/DEVELOPMENT.md](../DEVELOPMENT.md)**.
@@ -147,7 +169,9 @@ Anleitungen für Apple-Notarisierung (`macos/release.sh`), Benchmarks und E2E-Te
 
 Als Nächstes folgt eine breitere Linux-Desktop-Unterstützung über Omarchy / Hyprland hinaus.
 
-TailRemote ist ein **opinionated Open-Source-Projekt** (kein Open-Contribution-Projekt), das im Clean-Room-Ansatz gepflegt wird; externe Pull Requests sowie vorgeschlagene Code-Patches oder Implementierungen werden weder benötigt noch angenommen (externe PRs werden automatisch geschlossen). Wirklich hilfreich ist ein [Issue](https://github.com/LewisOrton/tailremote/issues) mit klaren Fehlerberichten samt Reproduktionsschritten, Testfällen, Diagnosedaten aus der Praxis (einschließlich `tailremote status`) oder Feature- und Design-Ideen.
+TailRemote ist ein **opinionated Open-Source-Projekt** (kein Open-Contribution-Projekt), das im Clean-Room-Ansatz gepflegt wird; externe Pull Requests sowie vorgeschlagene Code-Patches oder Implementierungen werden weder benötigt noch angenommen (externe PRs werden automatisch geschlossen). Wirklich hilfreich ist ein [Issue](https://github.com/learnlinuxforwork/tailremote/issues) mit klaren Fehlerberichten samt Reproduktionsschritten, Testfällen, Diagnosedaten aus der Praxis (einschließlich `tailremote status`) oder Feature- und Design-Ideen.
+
+> **Dieser Fork:** [learnlinuxforwork/tailremote](https://github.com/learnlinuxforwork/tailremote) nimmt Issues und Pull Requests gern an; der automatische PR-Schließer läuft nur im Upstream-Repository.
 
 <br />
 

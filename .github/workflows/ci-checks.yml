@@ -16,6 +16,7 @@ on:
       - 'tests/linux/test_tailhttp_contract.py'
       - 'tailrtc/**'
       - 'linux/**'
+      - 'scripts/test-linux-distros.sh'
       - 'shared/**'
       - '.github/workflows/ci-checks.yml'
   workflow_dispatch:
@@ -91,3 +92,21 @@ jobs:
           cmake -S linux -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build-linux --parallel
           ctest --test-dir build-linux --output-on-failure
+
+  build-linux-distros:
+    name: Linux Host Package, Lint & Install (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ubuntu, debian, rocky-9, rocky-10, rhel-9, rhel-10, fedora]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build, test, package and install in Docker
+        run: ./scripts/test-linux-distros.sh "${{ matrix.target }}"
+
+      - name: Show logs on failure
+        if: failure()
+        run: tail -n 80 dist/distro-test/logs/*.log

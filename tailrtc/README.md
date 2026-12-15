@@ -1,6 +1,6 @@
 # TailRTC
 
-**TailRTC** is an independent, pure C11 WebRTC host engine created by [Lewis Orton](https://lewiso.com/about) for [TailRemote](https://tailremote.com) to stream a macOS, Windows, or Omarchy / Arch Linux desktop directly to standard browsers (Chrome, Safari, Firefox). It is not a general-purpose WebRTC SDK.
+**TailRTC** is an independent, pure C11 WebRTC host engine created by [Lewis Orton](https://lewiso.com/about) for [TailRemote](https://tailremote.com) to stream a macOS, Windows, or Linux (Omarchy / Arch Linux, Ubuntu (`.deb`), Rocky Linux / RHEL (`.rpm`)) desktop directly to standard browsers (Chrome, Safari, Firefox). It is not a general-purpose WebRTC SDK.
 
 ## Feature Set Comparison
 

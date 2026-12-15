@@ -3,6 +3,20 @@
 All notable changes to TailRemote are documented in this file.
 Each release section is the single source of truth for GitHub Release notes (extracted via `python3 scripts/extract-changelog.py <version>`).
 
+## Unreleased
+
+### Highlights
+- **Ubuntu (`.deb`) and Rocky Linux / RHEL (`.rpm`) support** (contributed by [SheasTech](https://github.com/sheastech)): The Linux host now builds, tests and packages as a `.deb` for Ubuntu and an `.rpm` for Rocky Linux / RHEL, alongside Arch / Omarchy. Support follows the package format, not specific releases. Adds `linux/packaging/install-deps.sh` (detects the `.deb` / `.rpm` family from `ID` / `ID_LIKE`, checks CMake ≥ 3.20 and OpenSSL ≥ 3), `linux/packaging/deb/build-deb.sh`, `linux/packaging/rpm/tailremote.spec` + `build-rpm.sh`, a Docker build-and-install matrix (`scripts/test-linux-distros.sh`) and a matching CI job. Screen capture and input still require a wlroots compositor (Hyprland, Sway).
+- **Tested distro matrix**: Ubuntu (`.deb`) and Rocky Linux / RHEL (`.rpm`) - tested on Ubuntu 26.04, Rocky Linux 9 and 10, RHEL UBI 9 and 10, plus Debian 13 and Fedora as extra `.deb` / `.rpm` checks - each pass build, the full `ctest` suite, packaging, lint, a clean install, `tailremote --version`, file and shared-library checks, and package removal. Package sizes: `.deb` ~280 KB, `.rpm` ~285-305 KB.
+- **Public page**: [rdp.learnlinuxforwork.com](https://rdp.learnlinuxforwork.com) (GitHub Pages from `site/`, deployed by `.github/workflows/pages.yml`) covers install, supported and tested distros, and build steps for Ubuntu (`.deb`) and Rocky Linux / RHEL (`.rpm`).
+- **Package compliance**: `.deb` packages pass `lintian` with no errors or warnings (Debian changelog, `tailremote(1)` man page, relative icon symlinks, full RELRO); `.rpm` packages pass `rpmlint` with no errors.
+- **Signed Linux releases**: `.github/workflows/release-linux.yml` builds, lints and install-tests the `.deb` / `.rpm` for x86_64 and arm64 and publishes them to this repository's releases. With the `SIGNING_KEY` / `SIGNING_PASSPHRASE` secrets set, `linux/packaging/sign-packages.sh` signs the `.rpm` (embedded GPG signature), the `.deb` (debsigs origin signature) and `SHA256SUMS.txt` with the Learn Linux for Work key (fingerprint `9A12 5A76 883E 5BD8 21EF  E88C E986 2746 AD86 F3A7`, public key at `linux/packaging/RPM-GPG-KEY-learnlinuxforwork`). Forks without the secrets publish unsigned packages with checksums. Signed macOS, Windows and Arch builds still come from the upstream release. The packages are provided as-is, without warranty or support ([Terms & Conditions](https://www.learnlinuxforwork.com/terms)).
+- **Self-contained fork**: Issues, security advisories, Linux download links, the systemd unit's `Documentation=`, and the PKGBUILD `url` now point at this repository. The auto-close-PR workflow runs only on the upstream repository.
+- **Documentation**: README (all Linux sections, install table, new *Supported & tested Linux distributions* section), all eight translated READMEs, `SKILL.md`, `docs/DEVELOPMENT.md`, `SECURITY.md` and the TailRTC README now cover Ubuntu, Rocky Linux and RHEL. The `tailremote --help` banner lists the supported distros.
+
+### Fixes
+- **Linux build with `_FORTIFY_SOURCE=3` (GCC 14 / EL10)**: Made the `/dev/urandom` read bound explicit in `tr_host_generate_random_hex` so hardened distro builds no longer fail on a false-positive `-Werror=stringop-overflow` (no behaviour change).
+
 ## v2.1.0 (2026-12-15)
 
 ### Highlights

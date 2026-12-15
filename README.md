@@ -6,11 +6,11 @@
 
 # TailRemote
 
-**The fastest remote desktop. 0.5 MB native host (macOS · Windows · Omarchy), ultra-low-latency, butter smooth, over Tailscale & LAN.**
+**The fastest remote desktop. 0.5 MB native host (macOS · Windows · Linux: Omarchy · Ubuntu · Rocky Linux / RHEL), ultra-low-latency, butter smooth, over Tailscale & LAN.**
 
 [Benchmarked #1 against Parsec, Moonlight, RDP, RustDesk, TeamViewer, AnyDesk & more →](https://tailremote.com/blog/fastest-remote-desktop-benchmark)
 
-**[Website](https://tailremote.com)** &nbsp;·&nbsp; **[Docs](https://tailremote.com/docs)** &nbsp;·&nbsp; **[SKILL.md](SKILL.md)** &nbsp;·&nbsp; **[Support](https://buymeacoffee.com/lewisorton)**
+**[Website](https://tailremote.com)** &nbsp;·&nbsp; **[Ubuntu / Rocky Linux / RHEL page](https://rdp.learnlinuxforwork.com)** &nbsp;·&nbsp; **[Docs](https://tailremote.com/docs)** &nbsp;·&nbsp; **[SKILL.md](SKILL.md)** &nbsp;·&nbsp; **[Support](https://buymeacoffee.com/lewisorton)**
 
 <sub>
 <b>English</b> ·
@@ -29,7 +29,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg" />
-  <img src="docs/assets/hero-dark.svg" width="900" alt="TailRemote: under-0.5 MB native macOS, Windows, and Omarchy (Arch Linux · Hyprland) remote desktop host streaming 120fps hardware HEVC via P2P WebRTC to any browser over Tailscale or LAN" />
+  <img src="docs/assets/hero-dark.svg" width="900" alt="TailRemote: under-0.5 MB native macOS, Windows, and Linux (Omarchy / Arch Linux, Ubuntu (`.deb`), Rocky Linux / RHEL (`.rpm`)) remote desktop host streaming 120fps hardware HEVC via P2P WebRTC to any browser over Tailscale or LAN" />
 </picture>
 
 </div>
@@ -38,11 +38,34 @@
 
 > Every modern browser already decodes hardware HEVC over WebRTC. Your devices already share an encrypted WireGuard tunnel. Yet remote desktop software still demands 100 MB Electron clients, cloud accounts, and third-party relays.
 >
-> **TailRemote is the missing 0.5 MB native host.** Install it on macOS, Windows, or Omarchy (Arch Linux · Hyprland), open a link or scan a QR code on any desktop, iPad, or phone, and your screen is right there - at up to 120fps, peer-to-peer.
+> **TailRemote is the missing 0.5 MB native host.** Install it on macOS, Windows, or Linux (Omarchy / Arch Linux, Ubuntu (`.deb`), Rocky Linux / RHEL (`.rpm`)), open a link or scan a QR code on any desktop, iPad, or phone, and your screen is right there - at up to 120fps, peer-to-peer.
 
 <br />
 
 ## Quick Start
+
+## About this fork
+
+This is the [Learn Linux for Work](https://learnlinuxforwork.com) fork of **TailRemote**, which was created and is maintained by **[Lewis Orton](https://lewiso.com/about)** at [LewisOrton/tailremote](https://github.com/LewisOrton/tailremote) under the AGPL-3.0. TailRemote's design, its native hosts, TailRTC, TailHTTP and the web viewer are all Lewis Orton's work. This fork tracks upstream and adds Linux distribution support, contributed by [SheasTech](https://github.com/sheastech):
+
+- **Ubuntu `.deb` and Rocky Linux / RHEL `.rpm` packages.** [`linux/packaging/deb/build-deb.sh`](linux/packaging/deb/build-deb.sh) and [`linux/packaging/rpm/`](linux/packaging/rpm/) build the packages, and both share the Arch package's file layout.
+- **Dependency installer.** [`linux/packaging/install-deps.sh`](linux/packaging/install-deps.sh) detects the `.deb` / `.rpm` family and checks for CMake ≥ 3.20 and OpenSSL ≥ 3.
+- **Package compliance.** The `.deb` passes `lintian` with no warnings and the `.rpm` passes `rpmlint`. Supporting additions: a `tailremote(1)` man page, a Debian changelog, relative icon symlinks and full RELRO.
+- **Docker test matrix.** [`scripts/test-linux-distros.sh`](scripts/test-linux-distros.sh) builds, unit-tests, lints, installs and removes the packages on Ubuntu, Rocky Linux and RHEL, plus Debian and Fedora. A matching CI job runs the same checks.
+- **Hardened-build fix.** An explicit read bound in `tr_host_generate_random_hex` lets the host build with `_FORTIFY_SOURCE=3` (GCC 14 / EL10). Behaviour is unchanged.
+- **Documentation.** The Linux sections of this README, the eight translations, `SKILL.md`, `docs/DEVELOPMENT.md`, `SECURITY.md` and the TailRTC README now cover these distros, and there's a public page at **[rdp.learnlinuxforwork.com](https://rdp.learnlinuxforwork.com)**.
+
+Everything else is upstream TailRemote. See [CHANGELOG.md](CHANGELOG.md) (*Unreleased*) for details.
+
+> **Disclaimer:** The Ubuntu `.deb` and Rocky Linux / RHEL `.rpm` packages are built and signed by [Learn Linux for Work](https://www.learnlinuxforwork.com) and provided **as-is, without warranty or support**. Use is subject to the [Terms & Conditions](https://www.learnlinuxforwork.com/terms). For TailRemote itself, see the upstream project.
+
+**Package signatures.** Releases are signed with the Learn Linux for Work key, *Shea Bennett (Learn Linux for Work) &lt;shea@sheastech.io&gt;*, fingerprint `9A12 5A76 883E 5BD8 21EF  E88C E986 2746 AD86 F3A7` ([public key](linux/packaging/RPM-GPG-KEY-learnlinuxforwork), also at `https://rdp.learnlinuxforwork.com/RPM-GPG-KEY-learnlinuxforwork`):
+
+```bash
+gpg --import RPM-GPG-KEY-learnlinuxforwork
+gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt --ignore-missing
+sudo rpm --import RPM-GPG-KEY-learnlinuxforwork && rpm -K tailremote-*.rpm   # Rocky Linux / RHEL
+```
 
 Ask your agent to install it:
 
@@ -57,10 +80,25 @@ Or, if you prefer the traditional way:
 | **macOS** | macOS 13.0+ (Apple Silicon) | [TailRemote-arm64.dmg](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-arm64.dmg) (0.52 MB) · [R2 Mirror](https://dl.tailremote.com/releases/latest/TailRemote-arm64.dmg) |
 | **Windows** | Windows 10 / 11 (x64) | [TailRemote-windows-x64-setup.exe](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64-setup.exe) (0.49 MB) · [Portable .zip](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64.zip) · [R2 Mirror](https://dl.tailremote.com/releases/latest/TailRemote-windows-x64-setup.exe) |
 | **Omarchy** | Arch Linux · Hyprland (x86_64) | [Arch `.pkg.tar.zst`](https://github.com/LewisOrton/tailremote/releases/latest) (~293 KB) · `pacman -U tailremote-*.pkg.tar.zst` |
+| **Ubuntu** (`.deb`) | x86_64 / arm64, wlroots compositor (Hyprland / Sway) | [`.deb` (amd64 / arm64)](https://github.com/learnlinuxforwork/tailremote/releases/latest) or build from source (see below) · `sudo apt install ./tailremote_*.deb` |
+| **Rocky Linux / RHEL** (`.rpm`) | x86_64 / aarch64, wlroots compositor (Hyprland / Sway) | [`.rpm` (el9 / el10, x86_64 / aarch64)](https://github.com/learnlinuxforwork/tailremote/releases/latest) or build from source (see below) · `sudo dnf install ./tailremote-*.rpm` |
 
-1. **Install the host** on the machine you want to control - on macOS, drag **TailRemote.app** to `/Applications` and grant **Screen Recording** & **Accessibility**; on Windows, run the single-file installer (see [windows/README.md](windows/README.md)); on Omarchy (Arch Linux · Hyprland), install the `.pkg.tar.zst` package with `sudo pacman -U tailremote-*.pkg.tar.zst` and enable the user service with `systemctl --user enable --now tailremote-host.service`.
+1. **Install the host** on the machine you want to control - on macOS, drag **TailRemote.app** to `/Applications` and grant **Screen Recording** & **Accessibility**; on Windows, run the single-file installer (see [windows/README.md](windows/README.md)); on Omarchy (Arch Linux · Hyprland), install the `.pkg.tar.zst` package with `sudo pacman -U tailremote-*.pkg.tar.zst` and enable the user service with `systemctl --user enable --now tailremote-host.service`; on Ubuntu, Rocky Linux or RHEL, install the `.deb` / `.rpm` you built and enable the same user service (screen capture and input need a wlroots-based compositor such as Hyprland or Sway; GNOME and KDE are not supported yet).
 2. **Enable HTTPS Certificates** in your [Tailscale Admin Console](https://login.tailscale.com/admin/dns) - or switch TailRemote to **LAN / VPN** mode for local networks, Headscale, NetBird, ZeroTier, or custom WireGuard.
 3. **Connect** by opening `https://<your-machine>.ts.net:7443` in any browser or scanning the QR code in TailRemote - no TailRemote viewer app needed (in Tailscale mode, your viewing device needs tailnet access; in LAN / VPN mode, open directly).
+
+
+### Supported & tested Linux distributions
+
+| Distribution | Package | Build · unit tests · lint · package · install test |
+| :--- | :--- | :--- |
+| **Omarchy / Arch Linux** | `.pkg.tar.zst` (`pacman -U`) | ✅ CI (`archlinux:base-devel`) |
+| **Ubuntu** | `.deb` (`apt install ./tailremote_*.deb`) | ✅ Docker `ubuntu:26.04` (+ `debian:13`), `lintian` clean |
+| **Rocky Linux / RHEL** | `.rpm` (`dnf install ./tailremote-*.rpm`) | ✅ Docker `rockylinux/rockylinux:9`, `:10`, `ubi9/ubi`, `ubi10/ubi` (+ `fedora`), `rpmlint` clean |
+
+Every target is checked by [`scripts/test-linux-distros.sh`](scripts/test-linux-distros.sh) (also run in CI): it installs the build dependencies, builds the host, runs the `ctest` suite, builds the `.deb` / `.rpm`, lints it, installs it into a fresh container, runs `tailremote --version`, checks the installed files and shared libraries, and removes the package. Support follows the package format rather than specific releases: `install-deps.sh` detects the `.deb` (Ubuntu / Debian family) or `.rpm` (Rocky Linux / RHEL family) toolchain from `/etc/os-release` and checks the real requirements (CMake ≥ 3.20, OpenSSL ≥ 3), and every package is checked with `lintian` (`.deb`) or `rpmlint` (`.rpm`). RHEL builds need a subscribed system (AppStream + CodeReady Builder); the RHEL UBI images are install-tested with the RPM built on the matching Rocky release.
+
+> **Desktop requirement:** screen capture and input use wlroots Wayland protocols, so on Ubuntu, Rocky Linux and RHEL run TailRemote under a wlroots compositor such as **Hyprland** or **Sway**. GNOME and KDE Plasma sessions are not supported yet. Live capture, GPU encoding and audio were not exercised inside Docker.
 
 > **Restrictive Tailscale grants / firewalls:** the web UI uses `tcp:7443`, while WebRTC media uses ephemeral peer-to-peer UDP (`udp:*`). Allow both from viewer to host so ICE does not stall at `checking`.
 
@@ -71,14 +109,14 @@ Or, if you prefer the traditional way:
 | | **TailRemote** | TeamViewer / AnyDesk | RustDesk | Parsec | Moonlight + Sunshine |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Browser viewer (no viewer app)** | **Yes (any browser)** | Web (account / cloud) | Web (Pro / preview) | No | No |
-| **Host package size** | **0.52 MB** macOS / **0.49 MB** Win / **~293 KB** Omarchy | ~100-200 MB+ | ~20-40 MB | ~25-70 MB | ~40-100+ MB |
+| **Host package size** | **0.52 MB** macOS / **0.49 MB** Win / **~293 KB** Omarchy / **~280 KB** Ubuntu `.deb` / **~285-305 KB** Rocky · RHEL `.rpm` | ~100-200 MB+ | ~20-40 MB | ~25-70 MB | ~40-100+ MB |
 | **No vendor cloud & no paywall** | **Yes** (AGPL-3.0, Tailscale / LAN) | No (paid / popups) | Self-host or relay | Account / Warp paid | **Yes** (LAN / VPN) |
 | **Hardware HEVC up to 120fps** | **Yes** | No (office FPS) | Partial | **Yes** | **Yes** |
 | **Virtual display + Match screen** | **Yes** (native / 1-click VDD) | Limited / paid | Manual setup | Paid (Warp) | Manual setup |
 | **Remote unlock (Lock / UAC)** | **Yes** (native helper) | **Yes** | **Yes** | Limited | **Yes** |
 | **Agent-ready CLI + `SKILL.md`** | **Yes** | No | No | No | No |
 | **Ad-hoc support for non-tech users** | No (needs Tailscale or LAN/VPN) | **Yes** | **Yes** | Account | No (LAN / VPN) |
-| **Linux host** | **Yes** (Omarchy · Arch / Hyprland) | **Yes** | **Yes** | Client only | **Yes** |
+| **Linux host** | **Yes** (Omarchy / Arch, Ubuntu `.deb`, Rocky Linux / RHEL `.rpm`) | **Yes** | **Yes** | Client only | **Yes** |
 | **HDR / 4:4:4 / Gamepad streaming** | No (4:2:0 SDR desktop focus) | No | No | **Yes** (4:4:4 paid) | **Yes** |
 
 <br />
@@ -89,13 +127,13 @@ Or, if you prefer the traditional way:
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/arch-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/arch-light.svg" />
-  <img src="docs/assets/arch-dark.svg" width="900" alt="TailRemote zero-relay P2P architecture: any browser connects directly to the macOS, Windows, or Omarchy host via WebRTC DTLS/SRTP over Tailscale WireGuard or LAN with no cloud server" />
+  <img src="docs/assets/arch-dark.svg" width="900" alt="TailRemote zero-relay P2P architecture: any browser connects directly to the macOS, Windows, or Linux (Omarchy, Ubuntu, Rocky Linux / RHEL) host via WebRTC DTLS/SRTP over Tailscale WireGuard or LAN with no cloud server" />
 </picture>
 <br /><br />
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/stack-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/stack-light.svg" />
-  <img src="docs/assets/stack-dark.svg" width="900" alt="TailRemote zero-framework native stack: ScreenCaptureKit, DXGI, and Hyprland capture; VideoToolbox, NVENC/AMF/QSV, and VA-API HEVC encoding; and custom TailRTC without Electron or Qt" />
+  <img src="docs/assets/stack-dark.svg" width="900" alt="TailRemote zero-framework native stack: ScreenCaptureKit, DXGI, and Hyprland / wlroots capture; VideoToolbox, NVENC/AMF/QSV, and VA-API HEVC encoding; and custom TailRTC without Electron or Qt" />
 </picture>
 <br /><br />
 <picture>
@@ -108,9 +146,9 @@ Or, if you prefer the traditional way:
 <br />
 
 - **Custom pure-C WebRTC engine (`TailRTC`)** - Replaces Google's multi-megabyte `libwebrtc` with a small C11 stack ([`tailrtc/`](tailrtc/README.md)) supporting hardware HEVC/H.264 video (`VideoToolbox`, NVENC, AMF, QuickSync, VA-API), Opus audio (Apple `AudioToolbox` on macOS, in-tree `TailOpus` on Windows & Linux), congestion control, and data channels. Brings the signed macOS `.dmg` down to **`0.52 MB`**.
-- **Zero-framework native hosts** - Written directly against OS APIs: pure AppKit and `Network.framework` on macOS, pure Win32/Direct2D and Winsock2 on Windows (`0.49 MB` installer), and pure C11 Wayland Hub UI, PipeWire audio, Wayland input/clipboard, automatic display wake & sleep inhibit, and Wake-on-LAN on Omarchy (`Arch Linux · Hyprland`, `281 KB` `.pkg.tar.zst` package). No WebView, no FFmpeg, and no bundled runtime DLLs.
-- **Built for desktop and touch** - Opens as a frameless desktop app window on macOS and Windows, or a native Wayland Hub UI on Omarchy; on phones and tablets, adds a smooth local cursor, floating touch controls with one-handed hold-and-slide drag, OS-aware modifier keys (`⌘ ⌃ ⌥ ⇧` / `Ctrl Win Alt`), **`Maxxing`** / **`Data Saver`** stream modes, and drag-and-drop file transfer (**Downloads**, **Desktop**, **Clipboard**).
-- **Virtual displays & remote unlock** - Creates native HiDPI virtual displays on headless Macs, offers a 1-click signed virtual display driver on Windows, supports Hyprland headless virtual displays (`--headless`) on Omarchy, and includes an optional local background helper so you can unlock the Lock Screen and answer UAC prompts remotely.
+- **Zero-framework native hosts** - Written directly against OS APIs: pure AppKit and `Network.framework` on macOS, pure Win32/Direct2D and Winsock2 on Windows (`0.49 MB` installer), and pure C11 Wayland Hub UI, PipeWire audio, Wayland input/clipboard, automatic display wake & sleep inhibit, and Wake-on-LAN on Linux (Omarchy / Arch Linux `281 KB` `.pkg.tar.zst`, plus Ubuntu `.deb` and Rocky Linux / RHEL `.rpm` packages). No WebView, no FFmpeg, and no bundled runtime DLLs.
+- **Built for desktop and touch** - Opens as a frameless desktop app window on macOS and Windows, or a native Wayland Hub UI on Linux (Omarchy, Ubuntu, Rocky Linux / RHEL); on phones and tablets, adds a smooth local cursor, floating touch controls with one-handed hold-and-slide drag, OS-aware modifier keys (`⌘ ⌃ ⌥ ⇧` / `Ctrl Win Alt`), **`Maxxing`** / **`Data Saver`** stream modes, and drag-and-drop file transfer (**Downloads**, **Desktop**, **Clipboard**).
+- **Virtual displays & remote unlock** - Creates native HiDPI virtual displays on headless Macs, offers a 1-click signed virtual display driver on Windows, supports Hyprland headless virtual displays (`--headless`) on Linux (Omarchy, or Hyprland on Ubuntu / Rocky Linux / RHEL), and includes an optional local background helper so you can unlock the Lock Screen and answer UAC prompts remotely.
 
 ### `TailRTC` vs. Google `libwebrtc` Benchmark
 
@@ -142,7 +180,7 @@ Measured on Apple M3 Pro (`macOS 27.2`, `swift test -c release`, commit `55cca6c
 
 ### `TailHTTP` Benchmark (macOS, Windows & Linux)
 
-All three hosts replace third-party HTTP libraries (`FlyingFox 0.27.1` on macOS, `cpp-httplib 0.20.1` on Windows, and `GNU libmicrohttpd 1.0.11` on Linux) with purpose-built RFC 9112 HTTP/1.1 servers (`TailHTTP`, zero external HTTP dependencies) verified against black-box contract tests:
+All three hosts replace third-party HTTP libraries (`FlyingFox 0.27.1` on macOS, `cpp-httplib 0.20.1` on Windows, and `GNU libmicrohttpd 1.0.11` on Linux) with purpose-built RFC 9112 HTTP/1.1 servers (`TailHTTP`, zero external HTTP dependencies) verified against black-box contract tests (Linux numbers measured on Arch; the same TailHTTP contract tests pass on Ubuntu 26.04 LTS, Rocky Linux 9/10 and RHEL 9/10 builds):
 
 <div align="center">
 <picture>
@@ -181,14 +219,14 @@ All three hosts replace third-party HTTP libraries (`FlyingFox 0.27.1` on macOS,
 
 ## CLI & AI Agents
 
-macOS, Windows, and Omarchy ship a clean `tailremote` CLI with plain-text output for humans and AI agents (see [SKILL.md](SKILL.md)):
+macOS, Windows, and Linux (Omarchy, Ubuntu, Rocky Linux / RHEL) ship a clean `tailremote` CLI with plain-text output for humans and AI agents (see [SKILL.md](SKILL.md)):
 
 ```sh
-tailremote start                                           # Start host silently & print URL (Omarchy: tailremote up)
+tailremote start                                           # Start host silently & print URL (Linux: tailremote up)
 tailremote status                                          # URL, displays, permissions, active sessions & peers
 tailremote wake <peer|mac>                                 # Wake a sleeping peer over LAN or Tailnet relay (macOS / Windows)
 tailremote display add --width 1920 --height 1080 --hidpi  # Create a 2x HiDPI virtual display (macOS)
-tailremote stop                                            # Stop host (Omarchy: systemctl --user stop tailremote-host.service)
+tailremote stop                                            # Stop host (Linux: systemctl --user stop tailremote-host.service)
 ```
 
 <details>
@@ -208,6 +246,14 @@ open ~/Applications/TailRemote.app
 ./tailrtc/scripts/build_mbedtls_min.sh
 cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build linux/build
+
+# Ubuntu (.deb), Rocky Linux / RHEL (.rpm) - RHEL: subscribed, for CodeReady Builder
+sudo ./linux/packaging/install-deps.sh --with-packaging
+./linux/packaging/deb/build-deb.sh    # Ubuntu  -> dist/tailremote_<ver>-1_<arch>.deb
+./linux/packaging/rpm/build-rpm.sh    # Rocky / RHEL -> dist/tailremote-<ver>-1.el<N>.<arch>.rpm
+
+# Build, package and install-test every supported distro in Docker
+./scripts/test-linux-distros.sh
 ```
 
 See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for Apple notarization (`macos/release.sh`), benchmark harness, and E2E test instructions.
@@ -218,9 +264,11 @@ See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for Apple notarization (`maco
 
 ## Philosophy
 
-Broader Linux desktop support beyond Omarchy / Hyprland is next.
+Ubuntu (`.deb`) and Rocky Linux / RHEL (`.rpm`) packages build from source (distro packaging contributed by [SheasTech](https://github.com/sheastech)). Broader desktop support (GNOME / KDE capture) beyond wlroots compositors is next.
 
-TailRemote is an **opinionated, open-source** (not open-contribution) project maintained clean-room, so external pull requests and suggested code patches or implementations are not needed or accepted (PRs are closed automatically). What genuinely helps is opening an [Issue](https://github.com/LewisOrton/tailremote/issues) with clear bug reports and reproduction steps, test cases, real-world diagnostics (including `tailremote status`), or feature and design directions.
+TailRemote is an **opinionated, open-source** (not open-contribution) project maintained clean-room, so external pull requests and suggested code patches or implementations are not needed or accepted (PRs are closed automatically). What genuinely helps is opening an [Issue](https://github.com/learnlinuxforwork/tailremote/issues) with clear bug reports and reproduction steps, test cases, real-world diagnostics (including `tailremote status`), or feature and design directions.
+
+> **This fork:** [learnlinuxforwork/tailremote](https://github.com/learnlinuxforwork/tailremote) welcomes Issues and pull requests, especially for the Linux packaging. The auto-close workflow above runs only on the upstream repository. Anyone can fork this repo and build, test, package and release it with no upstream secrets: `scripts/test-linux-distros.sh` runs locally, and `.github/workflows/release-linux.yml` publishes the `.deb` / `.rpm` to the fork's own releases.
 
 <br />
 

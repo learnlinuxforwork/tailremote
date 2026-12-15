@@ -6,9 +6,9 @@
 
 # TailRemote
 
-**0.5 MB 原生远程桌面（macOS · Windows · Omarchy），超低延迟、丝滑流畅，基于 Tailscale 构建。**
+**0.5 MB 原生远程桌面（macOS · Windows · Linux: Omarchy · Ubuntu · Rocky Linux / RHEL），超低延迟、丝滑流畅，基于 Tailscale 构建。**
 
-**[官方网站](https://tailremote.com/zh)** &nbsp;·&nbsp; **[文档](https://tailremote.com/zh/docs)** &nbsp;·&nbsp; **[SKILL.md](../../SKILL.md)** &nbsp;·&nbsp; **[赞助支持](https://buymeacoffee.com/lewisorton)**
+**[官方网站](https://tailremote.com/zh)** &nbsp;·&nbsp; **[Ubuntu / Rocky Linux / RHEL 页面](https://rdp.learnlinuxforwork.com)** &nbsp;·&nbsp; **[文档](https://tailremote.com/zh/docs)** &nbsp;·&nbsp; **[SKILL.md](../../SKILL.md)** &nbsp;·&nbsp; **[赞助支持](https://buymeacoffee.com/lewisorton)**
 
 <sub>
 <a href="../../README.md">English</a> ·
@@ -42,6 +42,19 @@
 
 ## 快速开始
 
+## 关于此 Fork
+
+这是 **TailRemote** 的 [Learn Linux for Work](https://learnlinuxforwork.com) Fork。TailRemote 由 **[Lewis Orton](https://lewiso.com/about)** 创建并维护（[LewisOrton/tailremote](https://github.com/LewisOrton/tailremote)，AGPL-3.0）。其设计、原生宿主端、TailRTC、TailHTTP 和 Web 查看器均为 Lewis Orton 的作品。此 Fork 跟随上游，并加入由 [SheasTech](https://github.com/sheastech) 贡献的 Linux 发行版支持：
+
+- **面向 Ubuntu 的 `.deb` 和面向 Rocky Linux / RHEL 的 `.rpm`**，文件布局与 Arch 包相同。
+- **依赖安装脚本**（`linux/packaging/install-deps.sh`）：识别 `.deb` / `.rpm` 系列，并检查 CMake ≥ 3.20 与 OpenSSL ≥ 3。
+- **软件包合规**：`lintian`（`.deb`）与 `rpmlint`（`.rpm`），包含 `tailremote(1)` 手册页、Debian changelog 和完整 RELRO。
+- **Docker 测试矩阵**（`scripts/test-linux-distros.sh`）与 CI：在 Ubuntu、Rocky Linux、RHEL 以及 Debian、Fedora 上验证构建、单元测试、lint、安装与卸载。
+- **加固构建修复**：支持 `_FORTIFY_SOURCE=3`（GCC 14 / EL10）构建，行为不变。
+- **文档**：所有语言的 README 以及公开页面 **[rdp.learnlinuxforwork.com](https://rdp.learnlinuxforwork.com)**。
+
+其余部分均为上游 TailRemote；macOS 和 Windows 下载保持不变。详见 [CHANGELOG.md](../../CHANGELOG.md)。
+
 让你的 Agent 自动安装：
 
 ```text
@@ -55,10 +68,14 @@
 | **macOS** | macOS 13.0+ (Apple Silicon) | [TailRemote-arm64.dmg](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-arm64.dmg) (0.52 MB) · [R2 镜像](https://dl.tailremote.com/releases/latest/TailRemote-arm64.dmg) |
 | **Windows** | Windows 10 / 11 (x64) | [TailRemote-windows-x64-setup.exe](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64-setup.exe) (0.49 MB) · [便携版 .zip](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64.zip) · [R2 镜像](https://dl.tailremote.com/releases/latest/TailRemote-windows-x64-setup.exe) |
 | **Omarchy** | Arch Linux · Hyprland (x86_64) | [Arch `.pkg.tar.zst`](https://github.com/LewisOrton/tailremote/releases/latest) (~293 KB) · `pacman -U tailremote-*.pkg.tar.zst` |
+| **Ubuntu** | `.deb` · x86_64 / arm64 · Hyprland / Sway | 从源码构建 `.deb` · `sudo apt install ./tailremote_*.deb` · [releases](https://github.com/learnlinuxforwork/tailremote/releases/latest) |
+| **Rocky Linux / RHEL** | `.rpm` · x86_64 / aarch64 · Hyprland / Sway | 从源码构建 `.rpm` · `sudo dnf install ./tailremote-*.rpm` · [releases](https://github.com/learnlinuxforwork/tailremote/releases/latest) |
 
 1. **安装宿主端** - macOS 将 **TailRemote.app** 拖入 `/Applications` 并授予**屏幕录制**与**辅助功能**权限；Windows 运行单文件安装程序（详见 [windows/README.md](../../windows/README.md)）；Omarchy（Arch Linux · Hyprland）使用 `sudo pacman -U tailremote-*.pkg.tar.zst` 安装 `.pkg.tar.zst` 包，并运行 `systemctl --user enable --now tailremote-host.service` 启用用户服务。
 2. **开启 HTTPS Certificates** - 在 [Tailscale 控制台](https://login.tailscale.com/admin/dns) 开启 HTTPS 证书；或切换为**局域网 / VPN** 模式，兼容本地局域网、Headscale、NetBird、ZeroTier 或自建 WireGuard。
 3. **打开即连** - 在任意浏览器访问 `https://<你的主机名>.ts.net:7443`，或直接扫描 TailRemote 窗口中的二维码；无需安装 TailRemote 观看端（Tailscale 模式需观看设备已接入 tailnet，局域网 / VPN 模式直接打开）。
+
+**支持并经过测试的 Linux 发行版：** Omarchy / Arch Linux、**Ubuntu** (`.deb`)、**Rocky Linux / RHEL** (`.rpm`)。每个发行版都通过 [`scripts/test-linux-distros.sh`](../../scripts/test-linux-distros.sh) 在 Docker 中完成构建、`ctest` 测试、`.deb` / `.rpm` 打包，并安装到全新容器中验证。屏幕捕获和输入需要 wlroots 合成器（Hyprland、Sway）；暂不支持 GNOME 和 KDE。详见 [README.md](../../README.md#supported--tested-linux-distributions)。软件包还会通过 `lintian` / `rpmlint` 检查，并在 Debian 和 Fedora 上测试。
 
 > **严格的 Tailscale 权限 / 防火墙：** Web 界面使用 `tcp:7443`，WebRTC 媒体使用临时点对点 UDP（`udp:*`）。请同时放行观看端到宿主端的这两个通道，避免 ICE 卡在 `checking`。
 
@@ -69,14 +86,14 @@
 | | **TailRemote** | TeamViewer / AnyDesk | RustDesk | Parsec | Moonlight + Sunshine |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **免装观看端（浏览器远控）** | **支持（任意浏览器）** | 网页端（需账号 / 云端） | 网页端（Pro / 预览） | 不支持 | 不支持 |
-| **宿主端安装包体积** | **0.52 MB** macOS / **0.49 MB** Win / **~293 KB** Omarchy | ~100-200 MB+ | ~20-40 MB | ~25-70 MB | ~40-100+ MB |
+| **宿主端安装包体积** | **0.52 MB** macOS / **0.49 MB** Win / **~293 KB** Omarchy / **~280 KB** Ubuntu `.deb` / **~285-305 KB** Rocky · RHEL `.rpm` | ~100-200 MB+ | ~20-40 MB | ~25-70 MB | ~40-100+ MB |
 | **无厂商中转、无付费墙** | **支持**（AGPL-3.0，Tailscale / 局域网） | 不支持（弹窗 / 付费） | 自建或公共中转 | 需账号 / Warp 付费 | **支持**（局域网 / VPN） |
 | **最高 120fps 硬件 HEVC** | **支持** | 不支持（偏办公帧率） | 部分支持 | **支持** | **支持** |
 | **虚拟显示器 + 匹配分辨率** | **支持**（原生 / 一键 VDD） | 受限 / 付费 | 需手动配置 | 付费（Warp） | 需手动配置 |
 | **远程解锁（锁屏 / UAC）** | **支持**（原生守护服务） | **支持** | **支持** | 受限 | **支持** |
 | **Agent 友好 CLI + `SKILL.md`** | **支持** | 不支持 | 不支持 | 不支持 | 不支持 |
 | **零门槛协助非技术用户** | 不支持（需 Tailscale 或局域网/VPN） | **支持** | **支持** | 需账号 | 不支持（局域网 / VPN） |
-| **Linux 宿主端** | **支持**（Omarchy · Arch / Hyprland） | **支持** | **支持** | 仅客户端 | **支持** |
+| **Linux 宿主端** | **支持**（Omarchy / Arch · Ubuntu (.deb) · Rocky Linux / RHEL (.rpm)） | **支持** | **支持** | 仅客户端 | **支持** |
 | **HDR / 4:4:4 / 手柄串流** | 不支持（专注 4:2:0 SDR 桌面） | 不支持 | 不支持 | **支持**（4:4:4 付费） | **支持** |
 
 <br />
@@ -135,6 +152,11 @@ open ~/Applications/TailRemote.app
 ./tailrtc/scripts/build_mbedtls_min.sh
 cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build linux/build
+# Ubuntu (`.deb`), Rocky Linux / RHEL (`.rpm`)
+sudo ./linux/packaging/install-deps.sh --with-packaging
+./linux/packaging/deb/build-deb.sh    # Ubuntu       -> dist/*.deb
+./linux/packaging/rpm/build-rpm.sh    # Rocky / RHEL -> dist/*.rpm
+./scripts/test-linux-distros.sh       # Docker: build, test, package, install
 ```
 
 Apple 公证（`macos/release.sh`）、基准测试与端到端测试指南见 **[docs/DEVELOPMENT.md](../DEVELOPMENT.md)**。
@@ -147,7 +169,9 @@ Apple 公证（`macos/release.sh`）、基准测试与端到端测试指南见 *
 
 下一步将在 Omarchy / Hyprland 之外扩展对更多 Linux 桌面环境的支持。
 
-TailRemote 是一个**有主见的开源（非开放贡献）项目**，代码库采用洁净室方式维护，因此不需要也不接受外部 Pull Request 以及代码补丁或实现建议（外部 PR 会自动关闭）。真正有帮助的参与方式是提交 [Issue](https://github.com/LewisOrton/tailremote/issues)，提供清晰的 Bug 报告与复现步骤、测试用例、真实环境诊断信息（如 `tailremote status`）或功能与设计方向建议。
+TailRemote 是一个**有主见的开源（非开放贡献）项目**，代码库采用洁净室方式维护，因此不需要也不接受外部 Pull Request 以及代码补丁或实现建议（外部 PR 会自动关闭）。真正有帮助的参与方式是提交 [Issue](https://github.com/learnlinuxforwork/tailremote/issues)，提供清晰的 Bug 报告与复现步骤、测试用例、真实环境诊断信息（如 `tailremote status`）或功能与设计方向建议。
+
+> **此 Fork：** [learnlinuxforwork/tailremote](https://github.com/learnlinuxforwork/tailremote) 欢迎 Issue 和 Pull Request；自动关闭 PR 的流程只在上游仓库运行。
 
 <br />
 

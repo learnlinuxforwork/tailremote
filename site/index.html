@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TailRemote for Linux: Ubuntu (.deb) and Rocky Linux / RHEL (.rpm) · Learn Linux for Work</title>
+<meta name="description" content="TailRemote, the 0.5 MB open-source remote desktop host, packaged and tested for Ubuntu (.deb) and Rocky Linux / RHEL (.rpm), alongside Omarchy / Arch Linux.">
+<meta property="og:title" content="TailRemote for Linux: Ubuntu, Rocky Linux and RHEL">
+<meta property="og:description" content="0.5 MB native remote desktop host with tested .deb and .rpm packages. Part of Linux Desktop for Work.">
+<meta property="og:image" content="https://rdp.learnlinuxforwork.com/assets/social-preview.jpg">
+<meta property="og:url" content="https://rdp.learnlinuxforwork.com/">
+<link rel="icon" href="assets/logo.png">
+<style>
+  :root {
+    --bg: #ffffff; --bg-soft: #f5f6f8; --fg: #16181d; --muted: #5b616e;
+    --line: #e3e5ea; --accent: #2563eb; --accent-soft: #e8efff; --ok: #15803d;
+    --code: #f0f2f5; --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --bg-soft: #171a21; --fg: #e8eaef; --muted: #9aa1ae;
+      --line: #262a33; --accent: #6ea0ff; --accent-soft: #1a2540; --ok: #4ade80;
+      --code: #1b1f27;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header.top {
+    border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5;
+    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
+  }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; color: var(--fg); }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  .brand small { color: var(--muted); font-weight: 500; }
+  nav { white-space: nowrap; }
+  nav a { color: var(--muted); margin-left: 20px; font-size: 15px; }
+  .brand { white-space: nowrap; }
+  @media (max-width: 960px) { .brand small { display: none; } nav a { margin-left: 14px; font-size: 14px; } }
+  nav a:hover { color: var(--fg); text-decoration: none; }
+  .hero { padding: 64px 0 32px; text-align: center; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--accent); background: var(--accent-soft); padding: 4px 12px; border-radius: 999px; }
+  h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.1; margin: 18px 0 14px; letter-spacing: -0.02em; }
+  .lede { font-size: 19px; color: var(--muted); max-width: 720px; margin: 0 auto 28px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 10px; font-weight: 600; font-size: 15px;
+    border: 1px solid var(--line); color: var(--fg); background: var(--bg-soft); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:hover { text-decoration: none; filter: brightness(1.05); }
+  .hero-img { margin: 40px auto 0; max-width: 900px; }
+  .hero-img img { width: 100%; height: auto; display: block; }
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 28px; max-width: 760px; }
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; background: var(--bg-soft); }
+  .card h3 { margin: 0 0 6px; font-size: 19px; display: flex; align-items: center; gap: 10px; }
+  .tag { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 4px 8px; border-radius: 6px;
+    background: var(--accent-soft); color: var(--accent); }
+  .card p { margin: 6px 0 12px; color: var(--muted); }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 0; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+  p code, li code, td code { background: var(--code); padding: 1px 6px; border-radius: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  .pass { color: var(--ok); font-weight: 650; white-space: nowrap; }
+  .note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 14px 18px; border-radius: 0 10px 10px 0; margin-top: 24px; }
+  ol.steps { padding-left: 20px; } ol.steps li { margin: 10px 0; }
+  .credits { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer .disclaimer { flex-basis: 100%; }
+  @media (max-width: 640px) { nav { display: none; } .hero { padding-top: 40px; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/logo.png" alt="">TailRemote <small>· Linux Desktop for Work</small></a>
+    <nav>
+      <a href="#install">Install</a>
+      <a href="#distros">Supported distros</a>
+      <a href="#fork">This fork</a>
+      <a href="#build">Build</a>
+      <a href="https://github.com/learnlinuxforwork/tailremote#readme">README</a>
+      <a href="https://github.com/learnlinuxforwork/tailremote">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero wrap">
+    <span class="eyebrow">New · Ubuntu .deb &amp; Rocky Linux / RHEL .rpm</span>
+    <h1>The 0.5 MB remote desktop host,<br>now on Ubuntu, Rocky Linux and RHEL</h1>
+    <p class="lede">TailRemote streams your Linux desktop to any browser at up to 120 fps over peer-to-peer WebRTC, via Tailscale or your LAN. You don't need a viewer app or a vendor cloud. It runs natively on macOS, and now also ships as tested <code>.deb</code> and <code>.rpm</code> packages alongside Omarchy / Arch Linux.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">Install (Mac &amp; Linux)</a>
+      <a class="btn" href="https://github.com/learnlinuxforwork/tailremote#readme">Read the README</a>
+      <a class="btn" href="https://github.com/learnlinuxforwork/tailremote">View source</a>
+    </div>
+    <div class="hero-img">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+        <img src="assets/hero-light.svg" alt="TailRemote native host streaming a desktop to any browser over P2P WebRTC">
+      </picture>
+    </div>
+  </div>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <p class="sub">On a Mac, download the signed app. On Linux, build the package for your distribution from the repository, install it with your package manager, then turn on the user service. The Linux packaging scripts run the full test suite before they write the package. Any browser on Mac, iPad or phone can view the host.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>macOS <span class="tag">.dmg</span></h3>
+          <p>macOS 13.0+ on Apple Silicon. The signed app comes from the upstream TailRemote release. Drag <strong>TailRemote.app</strong> to <code>/Applications</code>, then grant <strong>Screen Recording</strong> and <strong>Accessibility</strong>.</p>
+          <p><a class="btn primary" href="https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-arm64.dmg">Download TailRemote-arm64.dmg</a></p>
+          <p><a href="https://dl.tailremote.com/releases/latest/TailRemote-arm64.dmg">R2 mirror</a> · <a href="https://github.com/LewisOrton/tailremote/releases/latest">All upstream releases</a> · build from source with <code>./macos/install.sh</code></p>
+        </div>
+        <div class="card">
+          <h3>Ubuntu <span class="tag">.deb</span></h3>
+          <p>x86_64 / arm64. Installs with <code>apt</code>; dependencies resolve from the Ubuntu archive.</p>
+<pre>git clone https://github.com/learnlinuxforwork/tailremote.git
+cd tailremote
+sudo ./linux/packaging/install-deps.sh --with-packaging
+./linux/packaging/deb/build-deb.sh
+sudo apt install ./dist/tailremote_*.deb
+systemctl --user enable --now tailremote-host.service</pre>
+        </div>
+        <div class="card">
+          <h3>Rocky Linux / RHEL <span class="tag">.rpm</span></h3>
+          <p>x86_64 / aarch64. Installs with <code>dnf</code>. On RHEL, the system must be subscribed so AppStream and CodeReady Builder are available.</p>
+<pre>git clone https://github.com/learnlinuxforwork/tailremote.git
+cd tailremote
+sudo ./linux/packaging/install-deps.sh --with-packaging
+./linux/packaging/rpm/build-rpm.sh
+sudo dnf install ./dist/tailremote-*.rpm
+systemctl --user enable --now tailremote-host.service</pre>
+        </div>
+        <div class="card">
+          <h3>Omarchy / Arch Linux <span class="tag">.pkg.tar.zst</span></h3>
+          <p>The original Linux host, from the upstream TailRemote releases.</p>
+<pre>sudo pacman -U tailremote-*.pkg.tar.zst
+systemctl --user enable --now tailremote-host.service</pre>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><strong>Turn on HTTPS certificates</strong> in your <a href="https://login.tailscale.com/admin/dns">Tailscale admin console</a>, or switch TailRemote to <strong>LAN / VPN</strong> mode for local networks, Headscale, NetBird, ZeroTier or WireGuard.</li>
+        <li><strong>Connect</strong> by opening <code>https://&lt;your-machine&gt;.ts.net:7443</code> in any browser, or scan the QR code in TailRemote.</li>
+        <li><strong>Check it</strong> with <code>tailremote status</code>. The logs are at <code>journalctl --user -u tailremote-host.service</code>.</li>
+      </ol>
+      <div class="note"><strong>Desktop requirement:</strong> screen capture and input use wlroots Wayland protocols, so run TailRemote under a wlroots compositor such as <strong>Hyprland</strong> or <strong>Sway</strong>. GNOME and KDE Plasma sessions are not supported yet.</div>
+    </div>
+  </section>
+
+  <section id="distros">
+    <div class="wrap">
+      <h2>Supported &amp; tested distributions</h2>
+      <p class="sub">Support follows the package format, not a list of releases. <code>install-deps.sh</code> detects the <code>.deb</code> or <code>.rpm</code> toolchain from <code>/etc/os-release</code> and checks the real requirements (CMake ≥ 3.20, OpenSSL ≥ 3). <a href="https://github.com/learnlinuxforwork/tailremote/blob/main/scripts/test-linux-distros.sh"><code>scripts/test-linux-distros.sh</code></a> runs every package through these checks in Docker and in CI.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Distribution</th><th>Package</th><th>Checks</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Ubuntu</strong></td><td><code>.deb</code></td><td>build · ctest · lintian · install · remove</td><td class="pass">✓ Pass</td></tr>
+            <tr><td><strong>Rocky Linux / RHEL</strong></td><td><code>.rpm</code></td><td>build · ctest · rpmlint · install · remove</td><td class="pass">✓ Pass</td></tr>
+            <tr><td><strong>Omarchy / Arch Linux</strong></td><td><code>.pkg.tar.zst</code></td><td>build · ctest · package (upstream CI)</td><td class="pass">✓ Pass</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sub" style="margin-top:16px">The test images are <code>ubuntu:26.04</code>, <code>rockylinux/rockylinux:9</code> and <code>:10</code>, and the RHEL UBI 9 and UBI 10 images. Debian 13 and Fedora are also tested as further checks of the <code>.deb</code> and <code>.rpm</code> formats. Each run installs the build dependencies, builds the host, runs the unit and HTTP contract tests, lints the package, installs it into a fresh container, checks <code>tailremote --version</code>, the installed files and the shared libraries, and then removes it cleanly.</p>
+    </div>
+  </section>
+
+  <section id="build">
+    <div class="wrap">
+      <h2>Build &amp; test it yourself</h2>
+      <p class="sub">You need Docker. The script builds and lints every target, prints a pass/fail table, and writes the packages and logs to <code>dist/distro-test/</code>.</p>
+<pre>./scripts/test-linux-distros.sh              # every target
+./scripts/test-linux-distros.sh ubuntu       # one target
+PLATFORM=linux/amd64 ./scripts/test-linux-distros.sh   # force x86_64 on Apple Silicon</pre>
+      <p class="sub" style="margin-top:20px">The full documentation is in the <a href="https://github.com/learnlinuxforwork/tailremote#readme">README</a>, <a href="https://github.com/learnlinuxforwork/tailremote/blob/main/docs/DEVELOPMENT.md">DEVELOPMENT.md</a> and the <a href="https://github.com/learnlinuxforwork/tailremote/blob/main/CHANGELOG.md">CHANGELOG</a>.</p>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <h2>Why TailRemote</h2>
+      <div class="grid">
+        <div class="card"><h3>Tiny native host</h3><p>The Linux packages are about 280–305 KB. The host is pure C11 with Wayland, PipeWire audio and its own WebRTC stack (TailRTC). There's no Electron, FFmpeg or bundled runtime.</p></div>
+        <div class="card"><h3>Peer-to-peer, no vendor cloud</h3><p>The browser connects straight to your machine over WebRTC (DTLS/SRTP) through Tailscale WireGuard or your LAN. No relay sits in the middle.</p></div>
+        <div class="card"><h3>Hardware encoding</h3><p>It encodes HEVC/H.264 on the GPU with VA-API or NVENC at up to 120 fps, and any modern browser on desktop, iPad or phone can view it.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="fork">
+    <div class="wrap">
+      <h2>What this fork adds</h2>
+      <p class="sub">TailRemote was created and is maintained by <a href="https://lewiso.com/about">Lewis Orton</a> (<a href="https://github.com/LewisOrton/tailremote">LewisOrton/tailremote</a>). This Learn Linux for Work fork tracks upstream and adds the following, contributed by <a href="https://github.com/sheastech">SheasTech</a>:</p>
+      <div class="grid">
+        <div class="card"><h3>.deb &amp; .rpm packages</h3><p>Build scripts for Ubuntu <code>.deb</code> and Rocky Linux / RHEL <code>.rpm</code> packages, with the same file layout as the Arch package.</p></div>
+        <div class="card"><h3>Dependency installer</h3><p><code>install-deps.sh</code> detects the package family and checks for CMake ≥ 3.20 and OpenSSL ≥ 3, rather than hard-coding releases.</p></div>
+        <div class="card"><h3>Package compliance</h3><p>The <code>.deb</code> passes <code>lintian</code> with no errors or warnings and the <code>.rpm</code> passes <code>rpmlint</code> with no errors. Both ship a <code>tailremote(1)</code> man page, a Debian changelog and full RELRO.</p></div>
+        <div class="card"><h3>Tested in Docker &amp; CI</h3><p>Every package is built, unit-tested, linted, installed and removed on Ubuntu, Rocky Linux and RHEL, plus Debian and Fedora.</p></div>
+        <div class="card"><h3>Hardened-build fix</h3><p>The host now builds with <code>_FORTIFY_SOURCE=3</code> on GCC 14 / EL10. Behaviour is unchanged.</p></div>
+        <div class="card"><h3>Documentation</h3><p>The README and its 8 translations, SKILL.md, the developer and security docs, and this page now cover these distros.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="credits">
+    <div class="wrap">
+      <h2>Credits</h2>
+      <div class="credits">
+        <div class="card"><h3>TailRemote</h3><p>Created by <a href="https://lewiso.com/about">Lewis Orton</a> and released under AGPL-3.0. The upstream project is <a href="https://github.com/LewisOrton/tailremote">LewisOrton/tailremote</a>.</p></div>
+        <div class="card"><h3>Ubuntu, Rocky Linux &amp; RHEL packaging</h3><p>Contributed by <a href="https://github.com/sheastech">SheasTech</a>: the <code>.deb</code> and <code>.rpm</code> packaging, the dependency installer, the lint and install test matrix, CI and documentation.</p></div>
+        <div class="card"><h3>Linux Desktop for Work</h3><p>Hosted by <a href="https://learnlinuxforwork.com">Learn Linux for Work</a>, which offers Linux training for the agentic AI era. Source: <a href="https://github.com/learnlinuxforwork/tailremote">learnlinuxforwork/tailremote</a>.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="disclaimer">The Ubuntu <code>.deb</code> and Rocky Linux / RHEL <code>.rpm</code> packages are built and signed by <a href="https://www.learnlinuxforwork.com">Learn Linux for Work</a> and provided as-is, without warranty or support. Use is subject to the <a href="https://www.learnlinuxforwork.com/terms">Terms &amp; Conditions</a>.</span>
+    <span class="disclaimer">Signing key: Shea Bennett (Learn Linux for Work), fingerprint <code>9A12 5A76 883E 5BD8 21EF  E88C E986 2746 AD86 F3A7</code> · <a href="/RPM-GPG-KEY-learnlinuxforwork">download public key</a>.</span>
+    <span>TailRemote is free software under the <a href="https://github.com/learnlinuxforwork/tailremote/blob/main/LICENSE">GNU AGPL-3.0</a>.</span>
+    <span><a href="https://www.learnlinuxforwork.com">learnlinuxforwork.com</a> · <a href="https://www.learnlinuxforwork.com/terms">Terms</a> · <a href="https://github.com/learnlinuxforwork/tailremote">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

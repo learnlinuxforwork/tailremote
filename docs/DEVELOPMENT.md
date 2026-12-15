@@ -35,6 +35,25 @@ cmake --build linux/build
 ctest --test-dir linux/build --output-on-failure
 ```
 
+### Ubuntu (`.deb`), Rocky Linux / RHEL (`.rpm`)
+`install-deps.sh` detects the `.deb` (Ubuntu / Debian family) or `.rpm` (Rocky Linux / RHEL family) toolchain from `/etc/os-release` (`ID` / `ID_LIKE`, not release numbers), checks CMake ≥ 3.20 and OpenSSL ≥ 3, enables CRB / CodeReady Builder on EL, and installs the build dependencies (RHEL must be subscribed). The packaging scripts build in Release, run `ctest`, and write the package to `dist/` (version from the newest `CHANGELOG.md` heading, or `TAILREMOTE_VERSION`):
+
+```sh
+sudo ./linux/packaging/install-deps.sh --with-packaging
+./linux/packaging/deb/build-deb.sh    # Ubuntu   -> dist/tailremote_<ver>-1_<arch>.deb
+./linux/packaging/rpm/build-rpm.sh    # Rocky / RHEL -> dist/tailremote-<ver>-1.el<N>.<arch>.rpm
+```
+
+To build, test, package and install-test all of them in Docker (Ubuntu 26.04, Rocky 9/10, RHEL UBI 9/10), with a pass/fail table and logs under `dist/distro-test/`:
+
+```sh
+./scripts/test-linux-distros.sh              # all targets
+./scripts/test-linux-distros.sh rocky-10     # one target
+PLATFORM=linux/amd64 ./scripts/test-linux-distros.sh   # force x86_64 on Apple Silicon
+```
+
+**Releasing and signing.** Run the *Release Linux packages (.deb / .rpm)* workflow (`gh workflow run release-linux.yml -f tag=v<version>-llfw.<n>`). If the repository has `SIGNING_KEY` (ASCII-armored GPG private key) and `SIGNING_PASSPHRASE` secrets, `linux/packaging/sign-packages.sh` signs the packages and `SHA256SUMS.txt`; a fork can use its own key, or no secrets to publish unsigned. To sign locally: `SIGNING_KEY="$(gpg --armor --export-secret-keys <FPR>)" SIGNING_PASSPHRASE=... linux/packaging/sign-packages.sh <dir>` (needs `gpg`, `rpmsign`, `debsigs`).
+
 ### Slim WebRTC Source Build (macOS Benchmark / Receiver Harness Only)
 Production macOS, Windows, and Linux builds use the in-tree C `tailrtc/` engine. If you want to run the macOS head-to-head `MediaTransport` benchmark against libwebrtc M158 as a reference receiver:
 

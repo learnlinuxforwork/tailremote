@@ -1,0 +1,126 @@
+name: Release Linux packages (.deb / .rpm)
+
+# Fork-friendly: runs with only the built-in GITHUB_TOKEN. Optional secrets
+# SIGNING_KEY (ASCII-armored GPG private key) and SIGNING_PASSPHRASE sign the
+# .rpm (rpmsign), .deb (debsigs origin) and SHA256SUMS.txt; without them the
+# release is published unsigned with checksums only.
+# Signed macOS / Windows / Arch builds come from the upstream release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to create or update (e.g. v2.1.0-llfw.1)'
+        required: true
+      draft:
+        description: 'Create the release as a draft'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-linux-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: ${{ matrix.target }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        target: [ubuntu, rocky-9, rocky-10]
+        arch: [x86_64, aarch64]
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build, test, lint, package and install-test
+        run: ./scripts/test-linux-distros.sh "${{ matrix.target }}"
+
+      - name: Show logs on failure
+        if: failure()
+        run: tail -n 80 dist/distro-test/logs/*.log
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkg-${{ matrix.target }}-${{ matrix.arch }}
+          path: |
+            dist/distro-test/${{ matrix.target }}/*.deb
+            dist/distro-test/${{ matrix.target }}/*.rpm
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pkg-*
+          path: release
+          merge-multiple: true
+
+      - name: Sign packages (Learn Linux for Work key)
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq gnupg rpm debsigs
+            ./linux/packaging/sign-packages.sh release
+          else
+            echo "::warning::SIGNING_KEY secret not set; publishing unsigned packages with checksums only"
+            (cd release && sha256sum -- *.deb *.rpm > SHA256SUMS.txt)
+          fi
+          cat release/SHA256SUMS.txt
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          version="$(./linux/packaging/package-version.sh)"
+          cat > notes.md <<EOF
+          TailRemote ${version} Linux packages, built, linted (lintian / rpmlint) and install-tested from \`${GITHUB_SHA::7}\` by \`release-linux.yml\`.
+
+          | Distribution | Package |
+          | :--- | :--- |
+          | **Ubuntu** | \`tailremote_${version}-1_amd64.deb\`, \`tailremote_${version}-1_arm64.deb\` - \`sudo apt install ./tailremote_*.deb\` |
+          | **Rocky Linux / RHEL 9** | \`tailremote-${version}-1.el9.x86_64.rpm\`, \`.el9.aarch64.rpm\` - \`sudo dnf install ./tailremote-*.rpm\` |
+          | **Rocky Linux / RHEL 10** | \`tailremote-${version}-1.el10.x86_64.rpm\`, \`.el10.aarch64.rpm\` |
+
+          Then run \`systemctl --user enable --now tailremote-host.service\`. Capture and input need a wlroots compositor (Hyprland, Sway).
+          Verify: \`gpg --import RPM-GPG-KEY-learnlinuxforwork && gpg --verify SHA256SUMS.txt.asc && sha256sum -c SHA256SUMS.txt --ignore-missing\`. For .rpm also \`sudo rpm --import RPM-GPG-KEY-learnlinuxforwork && rpm -K tailremote-*.rpm\`.
+
+          **Disclaimer:** these packages are built and signed by [Learn Linux for Work](https://www.learnlinuxforwork.com) and provided as-is, without warranty or support. Use is subject to the [Terms & Conditions](https://www.learnlinuxforwork.com/terms).
+
+          Signed macOS, Windows and Arch builds: [upstream release by Lewis Orton](https://github.com/LewisOrton/tailremote/releases/latest).
+          Changes: [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/CHANGELOG.md).
+          EOF
+          sed -i 's/^          //' notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+          else
+            flags=()
+            [ "$DRAFT" = true ] && flags+=(--draft)
+            gh release create "$TAG" release/* --target "$GITHUB_SHA" \
+              --title "TailRemote ${version} - Ubuntu .deb and Rocky Linux / RHEL .rpm" \
+              --notes-file notes.md "${flags[@]}"
+          fi
