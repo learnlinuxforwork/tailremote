@@ -55,8 +55,9 @@ gpg_check() { # <label> <sigfile> <datafile or ->
 }
 
 check_deb() {
-    local d="$1" t; t="$(mktemp -d "$WORK/deb.XXXX")"
-    (cd "$t" && ar x "$(cd "$(dirname "$d")" && pwd)/$(basename "$d")") 2>/dev/null || { bad "$d" "not a valid .deb"; return; }
+    local d="$1" t abs; t="$(mktemp -d "$WORK/deb.XXXX")"
+    abs="$(cd "$(dirname "$d")" && pwd)/$(basename "$d")"   # resolve before changing directory
+    (cd "$t" && ar x "$abs") 2>/dev/null || { bad "$d" "not a valid .deb"; return; }
     [ -f "$t/_gpgorigin" ] || { bad "$d" "not signed"; return; }
     if ! ls "$t"/control.tar.* "$t"/data.tar.* >/dev/null 2>&1; then bad "$d" "not a valid .deb"; return; fi
     cat "$t"/debian-binary "$t"/control.tar.* "$t"/data.tar.* > "$t/signed"
